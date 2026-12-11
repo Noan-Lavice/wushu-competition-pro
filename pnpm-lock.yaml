@@ -38,6 +38,9 @@ importers:
       '@wcp/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@wcp/rules-engine':
+        specifier: workspace:*
+        version: link:../../packages/rules-engine
       '@wcp/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -293,6 +296,9 @@ importers:
 
   packages/validation:
     dependencies:
+      '@wcp/rules-engine':
+        specifier: workspace:*
+        version: link:../rules-engine
       '@wcp/shared':
         specifier: workspace:*
         version: link:../shared

@@ -1,0 +1,73 @@
+import { expect } from 'vitest';
+import { type agent, CSRF } from './helpers.js';
+
+type Agent = ReturnType<typeof agent>;
+
+/**
+ * Valeurs de règlement ARBITRAIRES, utilisées uniquement par les tests.
+ * Elles ne représentent aucun règlement officiel.
+ */
+export const TEST_TAOLU_CONFIG = {
+  ageCalculationMode: 'EXACT_DATE',
+  ageCategories: [
+    { code: 'A12', name: 'Test 10-12 ans', minAge: 10, maxAge: 12 },
+    { code: 'A18', name: 'Test 13-17 ans', minAge: 13, maxAge: 17 },
+  ],
+};
+
+export const TEST_SANDA_CONFIG = {
+  ageCalculationMode: 'CALENDAR_YEAR',
+  ageCategories: [{ code: 'SEN', name: 'Test adultes', minAge: 18, maxAge: 40 }],
+  weightCategories: [
+    { code: 'M56', name: 'Test -56 kg', sex: 'MALE', ageCategoryCode: 'SEN', minWeightKg: '52', maxWeightKg: '56' },
+    { code: 'M60', name: 'Test -60 kg', sex: 'MALE', ageCategoryCode: 'SEN', minWeightKg: '56', maxWeightKg: '60' },
+  ],
+  weighIn: { toleranceAboveMaxKg: '0', toleranceBelowMinKg: '0', minBoundInclusive: false, maxBoundInclusive: true },
+};
+
+let sequence = 0;
+
+/** Crée un règlement et une version validée, renvoie l'id de la version. */
+export async function createValidatedRuleVersion(admin: Agent, discipline: 'TAOLU' | 'SANDA', config: object): Promise<string> {
+  sequence += 1;
+  const code = `TEST-${discipline}-${Date.now().toString(36)}-${sequence}`.toUpperCase();
+  const ruleSet = await admin.post('/api/rule-sets').set(CSRF).send({ code, name: `Règlement de test ${code}`, discipline, scope: 'COMPETITION' });
+  expect(ruleSet.status, JSON.stringify(ruleSet.body)).toBe(201);
+  const version = await admin
+    .post(`/api/rule-sets/${ruleSet.body.id}/versions`)
+    .set(CSRF)
+    .send({ version: '1', sourceTitle: 'Valeurs de test (aucun texte officiel)', config });
+  expect(version.status, JSON.stringify(version.body)).toBe(201);
+  const validated = await admin.post(`/api/rule-versions/${version.body.id}/validate`).set(CSRF).send({});
+  expect(validated.status, JSON.stringify(validated.body)).toBe(200);
+  return version.body.id as string;
+}
+
+export async function createCompetitionViaApi(
+  admin: Agent,
+  overrides: Record<string, unknown> = {},
+): Promise<{ id: string; status: string }> {
+  sequence += 1;
+  const res = await admin
+    .post('/api/competitions')
+    .set(CSRF)
+    .send({
+      name: `Compétition de test ${sequence}`,
+      organizerName: 'Organisation de test',
+      country: 'FRA',
+      city: 'Lyon',
+      startDate: '2027-03-06',
+      endDate: '2027-03-07',
+      ageReferenceDate: '2027-03-06',
+      disciplines: ['TAOLU'],
+      ...overrides,
+    });
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
+  return res.body;
+}
+
+export async function createAthlete(admin: Agent, data: Record<string, unknown>): Promise<string> {
+  const res = await admin.post('/api/athletes').set(CSRF).send(data);
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
+  return res.body.id as string;
+}

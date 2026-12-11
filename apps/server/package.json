@@ -19,6 +19,7 @@
     "@nestjs/platform-socket.io": "^12.6.3",
     "@nestjs/websockets": "^12.6.3",
     "@wcp/database": "workspace:*",
+    "@wcp/rules-engine": "workspace:*",
     "@wcp/shared": "workspace:*",
     "@wcp/types": "workspace:*",
     "@wcp/validation": "workspace:*",
