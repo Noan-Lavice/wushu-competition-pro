@@ -1,0 +1,34 @@
+# Dépendances
+node_modules/
+.pnpm-store/
+
+# Builds
+dist/
+.next/
+out/
+*.tsbuildinfo
+.turbo/
+
+# Client Prisma généré
+packages/database/src/generated/
+
+# Environnement (ne jamais versionner les secrets)
+.env
+.env.*
+!.env.example
+
+# Données locales de l'organisateur
+data/
+backups/
+uploads/
+*.dump
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+
+# Système
+.DS_Store
+Thumbs.db
+*.log
