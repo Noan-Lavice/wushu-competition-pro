@@ -7,7 +7,7 @@
   "scripts": {
     "build": "nest build -p tsconfig.build.json",
     "dev": "nest start --watch -p tsconfig.build.json",
-    "start:prod": "node --enable-source-maps dist/main.js",
+    "start:prod": "node --enable-source-maps dist/main.js --production",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts"

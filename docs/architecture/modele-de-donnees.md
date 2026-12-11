@@ -1,0 +1,131 @@
+# Modèle de données
+
+> Source de vérité : `packages/database/prisma/schema.prisma` et les migrations
+> de `packages/database/prisma/migrations/`. Ce document en donne la lecture
+> métier.
+
+## Conventions
+
+* **44 tables**, noms en `snake_case` (le code TypeScript utilise `camelCase`).
+* Identifiants **UUID v7** (triables dans le temps, générables hors ligne par
+  les appareils sans collision), sauf `audit_logs` (entier auto-incrémenté,
+  ordre strict des événements) et les tables de liaison à clé composée.
+* Dates en `timestamptz` (précision milliseconde) : le serveur et les appareils
+  échangent en UTC, l'affichage se fait en heure locale.
+* Poids et notes en **NUMERIC** (décimal exact), jamais en nombre à virgule
+  flottante : 7,35 reste 7,35. Montants en centimes (entier).
+* Suppressions : le comportement est fixé relation par relation dans le
+  schéma (`RESTRICT`, `CASCADE` ou `SET NULL`). Les références d'auteur
+  (« créé par », « validé par ») passent à `NULL` pour garder l'historique ;
+  les résultats validés sont en plus protégés par des déclencheurs (voir
+  ci-dessous). La politique de suppression d'une compétition sera revue en
+  phase 2 (archivage plutôt que suppression).
+
+## Tables par domaine
+
+### Comptes, droits et traçabilité — utilisées dès la phase 1
+
+| Table | Rôle |
+|---|---|
+| `users` | Comptes (identifiant, nom affiché, hash Argon2id, actif, changement imposé, échecs, verrouillage, anonymisation) |
+| `roles` | Rôles système (12) et personnalisés |
+| `permissions` | 56 permissions, marquées sensibles ou non |
+| `role_permissions` | Permissions de chaque rôle |
+| `user_roles` | Attribution d'un rôle à un compte, **globale**, **par compétition** ou **par aire** |
+| `sessions` | Sessions ouvertes (empreinte du jeton, appareil, IP, expiration, révocation et motif) |
+| `login_events` | Chaque tentative de connexion, réussie ou refusée, avec le motif |
+| `audit_logs` | Journal des actions : qui, quoi, sur quoi, avant / après, depuis où |
+| `system_settings` | Paramètres du serveur (identifiant serveur…) |
+| `devices` | Appareils connus (mobiles, écrans) : autorisation, révocation, dernière activité |
+
+### Référentiels et règlements — phase 2
+
+| Table | Rôle |
+|---|---|
+| `federations`, `clubs` | Fédérations et clubs |
+| `rule_sets`, `rule_versions` | Règlements versionnés (voir le moteur de règles) |
+| `competitions`, `competition_settings` | Compétition, dates, lieu, versions de règles Taolu et Sanda utilisées, statut, archivage |
+| `age_categories`, `weight_categories`, `categories` | Catégories d'âge, de poids et catégories de compétition |
+| `athletes`, `athlete_documents` | Athlètes et pièces (licence, certificat…) |
+| `registrations` | Inscriptions (athlète × catégorie × compétition), dossard, statut |
+| `weigh_ins` | Pesées : poids mesuré, catégorie prévue / validée, tentative, autorisation de repesée |
+
+### Aires et officiels — phases 2 et 6
+
+| Table | Rôle |
+|---|---|
+| `arenas`, `arena_assignments` | Aires de compétition et responsables |
+| `referees`, `judges`, `judge_assignments` | Arbitres, juges et affectations (aire, catégorie, combat, siège) |
+
+### Sanda — phase 3
+
+| Table | Rôle |
+|---|---|
+| `brackets`, `bracket_entries` | Tableaux, tirage (graine conservée), positions, exempts, forfaits |
+| `matches`, `match_rounds` | Combats et reprises (durée écoulée, scores) |
+| `score_events` | Chaque événement de score, horodaté, avec appareil, auteur et `client_event_id` unique (pas de double comptage après une reconnexion) |
+| `penalties` | Avertissements et pénalités |
+
+### Taolu — phase 4
+
+| Table | Rôle |
+|---|---|
+| `taolu_performances` | Passages (ordre, phase, note finale et détail du calcul) |
+| `judge_scores`, `score_components` | Notes de chaque juge et leurs composantes |
+| `deductions` | Déductions appliquées |
+
+### Résultats — phases 3 et 4
+
+| Table | Rôle |
+|---|---|
+| `rankings` | Classements calculés, versionnés, publiés ou non |
+| `result_revisions` | Historique de chaque correction d'un résultat (ajout seul) |
+
+### Appareils, synchronisation, sauvegardes, affichage — phases 5 à 7
+
+| Table | Rôle |
+|---|---|
+| `pairing_sessions` | Sessions d'appairage par QR code (nombre d'utilisations, expiration) |
+| `sync_events` | Événements reçus des appareils hors ligne (idempotence par `client_event_id`) |
+| `backups` | Sauvegardes réalisées et vérifiées |
+| `public_display_settings` | Configuration des écrans publics |
+
+Les tables des phases 2 à 7 sont **créées dès maintenant** pour stabiliser le
+schéma, mais **aucun écran ni aucune route ne les utilise encore**. Leur
+structure sera revue au début de chaque phase et ajustée par une nouvelle
+migration si nécessaire.
+
+## Règles d'intégrité garanties par PostgreSQL
+
+Ces règles sont dans la migration `20261211120100_integrity_rules` : elles
+s'appliquent même si un bug du code ou une manipulation directe de la base
+tentait de les contourner. Elles sont vérifiées par les tests d'intégration
+(`apps/server/test/database-integrity.e2e-spec.ts`).
+
+| Règle | Mécanisme |
+|---|---|
+| Un même rôle n'est attribué qu'une fois par compte et par portée | index unique `NULLS NOT DISTINCT` (PostgreSQL ≥ 15) |
+| Un athlète ne s'inscrit qu'une fois dans une catégorie | index unique `NULLS NOT DISTINCT` |
+| Dates, numéros, poids, montants, compteurs cohérents | contraintes `CHECK` (fin ≥ début, poids > 0, numéro ≥ 1…) |
+| Le journal d'audit et l'historique des résultats ne se modifient ni ne se suppriment | déclencheurs « ajout seul » |
+| Une version de règlement validée est immuable ; seule transition : validée → retirée ; seuls les brouillons se suppriment | déclencheur `rule_versions_protect` |
+| Un combat ou un passage validé / publié ne se supprime pas | déclencheurs `*_protect_validated` |
+| Une aire référencée appartient bien à la même compétition | déclencheurs `*_arena_competition` (rôles, affectations, combats, passages, appareils, appairages, écrans) |
+| Une catégorie référencée appartient bien à la même compétition | déclencheurs `*_category_competition` (inscriptions, combats, passages, tableaux, affectations, classements) |
+
+## Migrations
+
+* `20261211120000_init` : création des 44 tables, des types énumérés, des index
+  et des clés étrangères (générée par Prisma depuis le schéma).
+* `20261211120100_integrity_rules` : règles ci-dessus (SQL écrit à la main).
+
+Commandes :
+
+```bash
+pnpm db:migrate        # applique les migrations en attente (production)
+pnpm db:migrate:dev    # crée une nouvelle migration après modification du schéma (développement)
+pnpm db:seed           # permissions, rôles système, compte administrateur initial
+```
+
+Le seed est **idempotent** : il peut être relancé sans risque. Il ne crée
+**aucune donnée sportive fictive** (ni athlète, ni club, ni compétition).

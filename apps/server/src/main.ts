@@ -9,6 +9,9 @@ import { listNetworkAddresses } from './system/network.js';
 const logger = new Logger('Démarrage');
 
 async function bootstrap(): Promise<void> {
+  // « pnpm start » passe --production : pas besoin de définir NODE_ENV à la
+  // main, ce qui n'est pas portable entre Windows et Linux.
+  if (process.argv.includes('--production') && !process.env.NODE_ENV) process.env.NODE_ENV = 'production';
   const config = loadAppConfig();
   const app = await createApp(config);
   await app.listen(config.port, config.host);
