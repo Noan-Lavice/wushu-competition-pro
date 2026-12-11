@@ -1,0 +1,16 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "tests/*"
+
+# pnpm 10 bloque par défaut les scripts d'installation des dépendances.
+# On autorise explicitement ceux dont le projet a besoin (moteurs Prisma,
+# compilateurs natifs précompilés).
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - "prisma"
+  - "@swc/core"
+  - "esbuild"
+  - "sharp"
+  - "unrs-resolver"
+  - "@tailwindcss/oxide"

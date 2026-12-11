@@ -1,0 +1,10 @@
+# Documentation
+
+| Dossier | Contenu |
+|---|---|
+| [architecture](architecture/) | [Architecture](architecture/architecture.md), [modèle de données](architecture/modele-de-donnees.md), [rôles et permissions](architecture/roles-et-permissions.md), [risques techniques](architecture/risques-techniques.md), [plan par phases](architecture/plan-par-phases.md) |
+| [installation](installation/) | [Installation sur Windows](installation/installation-windows.md) |
+| [network](network/) | [Réseau local de la compétition](network/reseau-local.md) |
+| [api](api/) | [API REST et temps réel de la phase 1](api/api-phase-1.md) |
+| [user-guides](user-guides/) | [Premiers pas](user-guides/premiers-pas.md) |
+| [rapports](rapports/) | [Rapport de la phase 1](rapports/phase-1.md) |

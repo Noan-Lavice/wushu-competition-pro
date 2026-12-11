@@ -1,0 +1,201 @@
+# Rôles et permissions
+
+> Source de vérité : `packages/shared/src/permissions.ts` et
+> `packages/shared/src/roles.ts`. Les tableaux ci-dessous en sont générés.
+> Le seed (`pnpm db:seed`) recopie ces définitions en base à chaque exécution.
+
+## Principes
+
+1. **Une permission = une action précise** (par exemple `weighins.record`,
+   « enregistrer une pesée »). Les rôles sont des ensembles de permissions.
+2. **Portée d'une attribution.** Un rôle est attribué à un compte :
+   * **globalement** (toutes les compétitions) ;
+   * pour **une compétition** ;
+   * pour **une aire** d'une compétition.
+
+   Chaque rôle système limite les portées possibles (un juge Taolu ne peut pas
+   être attribué globalement, par exemple).
+3. **Règle de l'aire.** Une attribution sur une aire donne ses permissions sur
+   cette aire. Au niveau de la compétition, elle ne donne que les permissions de
+   **lecture** (`*.read`) : un juge de l'aire 1 voit le programme, mais ne peut
+   rien saisir sur l'aire 2.
+4. **Pas d'escalade.** Pour attribuer un rôle, il faut :
+   * détenir `roles.assign` dans la portée visée ;
+   * détenir soi-même **toutes les permissions sensibles** du rôle attribué.
+
+   Un organisateur peut donc nommer des juges et des secrétaires, mais pas un
+   administrateur général.
+5. **Administrateur général.** Seul un administrateur général peut créer,
+   modifier ou désactiver un compte administrateur. Le dernier administrateur
+   actif ne peut être ni désactivé ni privé de son rôle.
+6. **Rôles système immuables.** Les 12 rôles système ne se modifient pas ; on
+   peut créer des **rôles personnalisés** à partir des permissions existantes.
+7. **Contrôle côté serveur.** Chaque route de l'API déclare la permission
+   requise. L'interface masque les menus inutiles, mais c'est le serveur qui
+   décide (test de bout en bout : un compte « Consultation seule » reçoit 403
+   sur `/api/users`).
+
+## Les 12 rôles système
+
+### Administrateur général (`ADMIN`)
+
+Accès complet au serveur, aux comptes, aux appareils et aux sauvegardes.
+
+* Portées possibles : global
+* Permissions : `system.admin`
+
+### Organisateur (`ORGANIZER`)
+
+Administre une ou plusieurs compétitions de bout en bout.
+
+* Portées possibles : global, compétition
+* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `users.read`, `users.manage`, `roles.read`, `roles.assign`, `audit.read`, `devices.read`, `devices.manage`, `competitions.create`, `competitions.manage`, `competitions.archive`, `clubs.read`, `clubs.manage`, `athletes.read`, `athletes.manage`, `athletes.import`, `athletes.personal_data`, `registrations.read`, `registrations.manage`, `registrations.validate`, `categories.manage`, `weighins.read`, `weighins.record`, `weighins.authorize_reweigh`, `arenas.manage`, `brackets.manage`, `brackets.draw`, `matches.manage`, `matches.result.validate`, `taolu.manage`, `taolu.scores.validate`, `results.publish`, `rankings.compute`, `display.manage`, `data.export`
+
+### Directeur de compétition (`COMPETITION_DIRECTOR`)
+
+Pilote le déroulement sportif : aires, tableaux, combats, passages et résultats.
+
+* Portées possibles : compétition
+* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `users.read`, `roles.read`, `audit.read`, `devices.read`, `competitions.manage`, `clubs.read`, `athletes.read`, `registrations.read`, `weighins.read`, `weighins.authorize_reweigh`, `arenas.manage`, `brackets.manage`, `brackets.draw`, `matches.manage`, `matches.result.validate`, `taolu.manage`, `taolu.scores.validate`, `results.publish`, `rankings.compute`
+
+### Responsable d’aire (`ARENA_MANAGER`)
+
+Gère les rencontres et les passages de son aire.
+
+* Portées possibles : aire, compétition
+* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `matches.manage`, `matches.timer.control`, `taolu.manage`
+
+### Responsable de pesée (`WEIGHIN_OFFICER`)
+
+Enregistre les pesées officielles Sanda.
+
+* Portées possibles : compétition
+* Permissions : `competitions.read`, `athletes.read`, `clubs.read`, `registrations.read`, `weighins.read`, `weighins.record`
+
+### Arbitre central (`CENTRAL_REFEREE`)
+
+Valide les événements relevant de son rôle pendant les combats Sanda.
+
+* Portées possibles : aire, compétition
+* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `matches.events.record`, `matches.events.validate`
+
+### Juge Taolu (`TAOLU_JUDGE`)
+
+Saisit ses notes, uniquement sur les passages de son affectation.
+
+* Portées possibles : aire, compétition
+* Permissions : `competitions.read`, `arenas.read`, `taolu.read`, `taolu.scores.submit`
+
+### Juge Sanda (`SANDA_JUDGE`)
+
+Saisit ses décisions, uniquement sur les combats de son affectation.
+
+* Portées possibles : aire, compétition
+* Permissions : `competitions.read`, `arenas.read`, `matches.read`, `matches.judge.decision`
+
+### Secrétaire de table (`TABLE_SECRETARY`)
+
+Tient le chronomètre et la feuille de match de son aire.
+
+* Portées possibles : aire, compétition
+* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `matches.timer.control`, `matches.events.record`
+
+### Responsable des résultats (`RESULTS_MANAGER`)
+
+Contrôle, publie et exporte les résultats et classements.
+
+* Portées possibles : global, compétition
+* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `clubs.read`, `athletes.read`, `registrations.read`, `results.publish`, `rankings.compute`, `data.export`
+
+### Responsable du tableau public (`DISPLAY_MANAGER`)
+
+Configure les écrans publics.
+
+* Portées possibles : global, compétition
+* Permissions : `competitions.read`, `arenas.read`, `results.read`, `display.read`, `display.manage`
+
+### Consultation seule (`VIEWER`)
+
+Consulte les informations sans rien modifier.
+
+* Portées possibles : global, compétition, aire
+* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`
+
+## Liste des permissions
+
+Une permission **sensible** ne peut être transmise que par quelqu'un qui la
+détient lui-même.
+
+| Code | Module | Permission | Sensible |
+|---|---|---|---|
+| `system.admin` | system | Administration générale | oui |
+| `system.settings` | system | Paramètres du serveur | oui |
+| `users.read` | users | Consulter les comptes |  |
+| `users.manage` | users | Gérer les comptes | oui |
+| `roles.read` | users | Consulter les rôles |  |
+| `roles.manage` | users | Gérer les rôles personnalisés | oui |
+| `roles.assign` | users | Attribuer des rôles | oui |
+| `sessions.manage` | users | Gérer les sessions | oui |
+| `audit.read` | users | Consulter les journaux | oui |
+| `devices.read` | devices | Consulter les appareils |  |
+| `devices.manage` | devices | Gérer les appareils | oui |
+| `competitions.read` | competitions | Consulter les compétitions |  |
+| `competitions.create` | competitions | Créer des compétitions |  |
+| `competitions.manage` | competitions | Administrer une compétition |  |
+| `competitions.archive` | competitions | Clôturer et archiver | oui |
+| `clubs.read` | athletes | Consulter clubs et fédérations |  |
+| `clubs.manage` | athletes | Gérer clubs et fédérations |  |
+| `athletes.read` | athletes | Consulter les athlètes |  |
+| `athletes.manage` | athletes | Gérer les athlètes | oui |
+| `athletes.import` | athletes | Importer des athlètes | oui |
+| `athletes.personal_data` | athletes | Données personnelles | oui |
+| `athletes.anonymize` | athletes | Anonymiser | oui |
+| `registrations.read` | registrations | Consulter les inscriptions |  |
+| `registrations.manage` | registrations | Gérer les inscriptions |  |
+| `registrations.validate` | registrations | Valider les inscriptions |  |
+| `categories.manage` | registrations | Gérer les catégories |  |
+| `weighins.read` | registrations | Consulter les pesées |  |
+| `weighins.record` | registrations | Enregistrer les pesées |  |
+| `weighins.authorize_reweigh` | registrations | Autoriser une nouvelle pesée |  |
+| `arenas.read` | arenas | Consulter les aires |  |
+| `arenas.manage` | arenas | Gérer les aires |  |
+| `brackets.read` | arenas | Consulter les tableaux |  |
+| `brackets.manage` | arenas | Gérer les tableaux |  |
+| `brackets.draw` | arenas | Effectuer les tirages |  |
+| `matches.read` | sanda | Consulter les combats |  |
+| `matches.manage` | sanda | Gérer les combats |  |
+| `matches.timer.control` | sanda | Piloter le chronomètre |  |
+| `matches.events.record` | sanda | Saisir les événements |  |
+| `matches.events.validate` | sanda | Valider les événements |  |
+| `matches.judge.decision` | sanda | Décision de juge |  |
+| `matches.result.validate` | sanda | Valider un résultat | oui |
+| `taolu.read` | taolu | Consulter les passages |  |
+| `taolu.manage` | taolu | Gérer les passages |  |
+| `taolu.scores.submit` | taolu | Saisir une note |  |
+| `taolu.scores.validate` | taolu | Valider les notes | oui |
+| `results.read` | results | Consulter les résultats |  |
+| `results.publish` | results | Publier les résultats | oui |
+| `rankings.compute` | results | Calculer les classements |  |
+| `rules.read` | rules | Consulter les règlements |  |
+| `rules.manage` | rules | Gérer les règlements | oui |
+| `rules.validate` | rules | Valider un règlement | oui |
+| `display.read` | display | Consulter l’affichage |  |
+| `display.manage` | display | Gérer l’affichage |  |
+| `backups.manage` | data | Gérer les sauvegardes | oui |
+| `backups.restore` | data | Restaurer une sauvegarde | oui |
+| `data.export` | data | Exporter les données | oui |
+
+Les permissions des modules compétitions, athlètes, inscriptions, aires, Sanda,
+Taolu, résultats, règles, affichage et données sont **déjà définies et
+attribuées** aux rôles, mais les écrans et routes correspondants arrivent
+dans les phases 2 à 7.
+
+## Points à valider avec l'organisation
+
+* La répartition exacte des droits entre « Arbitre central », « Juge Sanda » et
+  « Secrétaire de table » dépend de l'organisation réelle des aires. Elle est
+  modifiable : créez un rôle personnalisé si la répartition par défaut ne
+  convient pas.
+* Le rôle « Responsable des résultats » peut publier les résultats
+  (`results.publish`). Selon votre règlement, cette publication peut exiger une
+  double validation : à confirmer avant la phase 4.

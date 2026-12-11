@@ -1,0 +1,30 @@
+{
+  "name": "wushu-competition-pro",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wushu Competition Pro — gestion, arbitrage et notation des compétitions de Wushu (Taolu & Sanda), 100 % réseau local.",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --filter=@wcp/server --filter=@wcp/web",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "pnpm --filter @wcp/server test:integration",
+    "test:e2e": "pnpm build && pnpm --filter @wcp/e2e e2e",
+    "db:generate": "pnpm --filter @wcp/database generate",
+    "db:migrate": "pnpm --filter @wcp/database migrate:deploy",
+    "db:migrate:dev": "pnpm --filter @wcp/database migrate:dev",
+    "db:seed": "pnpm --filter @wcp/database seed",
+    "db:reset": "pnpm --filter @wcp/database migrate:reset",
+    "start": "pnpm --filter @wcp/server start:prod",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md,css}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.7.4",
+    "turbo": "^2.11.14",
+    "typescript": "^6.0.3"
+  }
+}

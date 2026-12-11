@@ -1,0 +1,35 @@
+{
+  "name": "@wcp/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interface principale de gestion (Next.js) — servie par le serveur local en production.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "@wcp/shared": "workspace:*",
+    "@wcp/types": "workspace:*",
+    "@wcp/ui": "workspace:*",
+    "@wcp/validation": "workspace:*",
+    "lucide-react": "^1.90.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "socket.io-client": "^4.8.4",
+    "sonner": "^2.0.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  }
+}
