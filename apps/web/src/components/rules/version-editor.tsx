@@ -24,7 +24,9 @@ import { api, ApiError, firstErrorPerField } from '@/lib/api';
 import { usePermissions } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { AGE_MODE_LABELS, CATEGORY_SEX_LABELS, formatDay, RULE_VERSION_STATUS_LABELS, RULE_VERSION_STATUS_VARIANTS, SEX_LABELS } from '@/lib/labels';
-import { describeConfigPath } from '@/lib/rule-paths';
+import { describeConfigPath, friendlyIssueMessage } from '@/lib/rule-paths';
+import { sandaConfigFromForm, sandaFormFromConfig, type SandaFormState, type StoredSandaRules } from '@/lib/sanda-rules-form';
+import { SandaRulesEditor } from './sanda-rules-editor';
 import { ruleVersionHref } from '@/lib/routes';
 
 // État éditable : tout est texte (champs de formulaire), converti à l'enregistrement.
@@ -67,6 +69,7 @@ interface EditorState {
   ageCategories: AgeRow[];
   weightCategories: WeightRow[];
   weighIn: WeighInState;
+  sanda: SandaFormState;
 }
 
 interface StoredConfig {
@@ -82,6 +85,7 @@ interface StoredConfig {
     maxWeightKg: string | null;
   }[];
   weighIn?: { toleranceAboveMaxKg: string; toleranceBelowMinKg: string; minBoundInclusive: boolean; maxBoundInclusive: boolean } | null;
+  sanda?: StoredSandaRules | null;
 }
 
 function toState(v: RuleVersionDto): EditorState {
@@ -113,6 +117,7 @@ function toState(v: RuleVersionDto): EditorState {
     weighIn: c.weighIn
       ? { enabled: true, ...c.weighIn }
       : { enabled: false, toleranceAboveMaxKg: '', toleranceBelowMinKg: '', minBoundInclusive: true, maxBoundInclusive: true },
+    sanda: sandaFormFromConfig(c.sanda),
   };
 }
 
@@ -153,6 +158,7 @@ function toBody(s: EditorState) {
             maxBoundInclusive: s.weighIn.maxBoundInclusive,
           }
         : null,
+      sanda: sandaConfigFromForm(s.sanda),
     },
   };
 }
@@ -374,7 +380,7 @@ export function RuleVersionEditor({ id }: { id: string }) {
               <ul className="list-disc pl-4">
                 {errorList.map(([path, message]) => (
                   <li key={path}>
-                    {describeConfigPath(path)} : {message}
+                    {describeConfigPath(path)} : {friendlyIssueMessage(message)}
                   </li>
                 ))}
               </ul>
@@ -733,6 +739,14 @@ export function RuleVersionEditor({ id }: { id: string }) {
                 ) : null}
               </CardContent>
             </Card>
+
+            <SandaRulesEditor
+              value={state.sanda}
+              onChange={(next) => update({ sanda: next })}
+              disabled={disabled}
+              ageCodes={ageCodes}
+              errors={Object.fromEntries(errorList.map(([k, v]) => [k, friendlyIssueMessage(v)]))}
+            />
           </>
         ) : null}
       </div>

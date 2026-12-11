@@ -54,7 +54,7 @@
 
 | Table | Rôle |
 |---|---|
-| `arenas`, `arena_assignments` | Aires de compétition et responsables |
+| `arenas`, `arena_assignments` | Aires de compétition et jury de chaque aire (fonction, siège des juges de côté depuis la phase 3) |
 | `referees`, `judges`, `judge_assignments` | Arbitres, juges et affectations (aire, catégorie, combat, siège) |
 
 ### Sanda — phase 3
@@ -62,8 +62,9 @@
 | Table | Rôle |
 |---|---|
 | `brackets`, `bracket_entries` | Tableaux, tirage (graine conservée), positions, exempts, forfaits |
-| `matches`, `match_rounds` | Combats et reprises (durée écoulée, scores) |
-| `score_events` | Chaque événement de score, horodaté, avec appareil, auteur et `client_event_id` unique (pas de double comptage après une reconnexion) |
+| `matches`, `match_rounds` | Combats et reprises (durée écoulée, scores). Depuis la phase 3 : état du chronomètre officiel (`clock_state`), jury recopié au début du combat (`officials`), détail du calcul (`result_details`), progression du vainqueur et du perdant (`next_match_id`, `loser_next_match_id`), combat pour la 3e place |
+| `score_events` | Chaque événement de score, horodaté, avec appareil, auteur, siège du juge et `client_event_id` unique (pas de double comptage après une reconnexion) |
+| `match_clock_events` | Journal du chronomètre de chaque combat (début, arrêt, reprise, correction, fin de round, repos, reprise après redémarrage) — phase 3 |
 | `penalties` | Avertissements et pénalités |
 
 ### Taolu — phase 4
@@ -126,6 +127,18 @@ et `registrations.e2e-spec.ts`) :
 | Une pesée n'est jamais modifiée ni supprimée (une erreur se corrige par une nouvelle pesée) | déclencheur « ajout seul » `weigh_ins_append_only` |
 | Une compétition archivée est en lecture seule, ainsi que ses aires, catégories, inscriptions et pesées | déclencheurs `*_archived_readonly` |
 
+La migration `20261211180000_phase3_sanda` ajoute les colonnes et la table
+ci-dessus et les règles du module Sanda (tests : `apps/server/test/sanda.e2e-spec.ts`) :
+
+| Règle | Mécanisme |
+|---|---|
+| Un siège de juge n'est occupé qu'une fois par aire ; seuls les juges de côté ont un siège | index unique partiel `arena_assignments_seat_key`, contrainte `CHECK` |
+| Une personne n'a qu'une fois la même fonction sur une aire | index unique |
+| Un événement de score ne se supprime pas ; seuls son état, son validateur et son motif changent | déclencheur `wcp_protect_score_event` |
+| Le journal du chronomètre ne se modifie ni ne se supprime | déclencheur « ajout seul » |
+| Un combat ne mène pas à lui-même ; siège et numéro de round positifs | contraintes `CHECK` |
+| Une compétition archivée est en lecture seule, y compris ses tableaux, combats, rounds, événements et journal du chronomètre | déclencheurs `*_archived_readonly` et `wcp_protect_archived_via_parent` |
+
 Le serveur applique en plus des règles métier qui dépendent du règlement
 (âge, sexe, poids) : elles sont décrites dans le
 [guide de préparation d'une compétition](../user-guides/preparer-une-competition.md).
@@ -137,6 +150,8 @@ Le serveur applique en plus des règles métier qui dépendent du règlement
 * `20261211120100_integrity_rules` : règles de la phase 1 ci-dessus (SQL écrit à la main).
 * `20261211150000_phase2_competitions` : règles de la phase 2 ci-dessus (SQL écrit
   à la main, sans changement de tables).
+* `20261211180000_phase3_sanda` : colonnes et table du module Sanda (générées
+  par Prisma) et règles de la phase 3 ci-dessus (SQL écrit à la main).
 
 Commandes :
 

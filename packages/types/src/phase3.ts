@@ -70,6 +70,7 @@ export interface ScoreEventDto {
   corner: Corner | null;
   roundNumber: number | null;
   judgeSeat: number | null;
+  authorUserId: string | null;
   authorName: string | null;
   status: ScoreEventStatus;
   occurredAt: string;

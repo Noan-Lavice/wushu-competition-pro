@@ -44,6 +44,43 @@ async function openCompetition(page: Page) {
   await expect(page.getByRole('heading', { name: COMPETITION })).toBeVisible();
 }
 
+/**
+ * Règles de combat de TEST (aucune n'est officielle) : 2 rounds de 30 s, 3 juges,
+ * victoire aux rounds (2 gagnés), départage au poids.
+ */
+async function fillSandaRules(page: Page) {
+  await page.getByLabel('Nombre de rounds').fill('2');
+  await page.getByLabel("Durée d'un round (s)").fill('30');
+  await page.getByLabel('Repos entre rounds (s)').fill('3');
+  await page.getByLabel('Feuilles de jugement').selectOption('JUDGES');
+  await page.getByLabel('Nombre de juges de côté').fill('3');
+  const events: [string, string, string, string, string, string, boolean][] = [
+    ['P1', 'Coup 1', 'SCORE', 'JUDGE', '1', 'SELF', false],
+    ['P2', 'Coup 2', 'SCORE', 'JUDGE', '2', 'SELF', false],
+    ['CHUTE', 'Chute', 'COUNT', 'REFEREE', '2', 'OPPONENT', false],
+    ['AVERT', 'Avertissement', 'PENALTY', 'REFEREE', '1', 'OPPONENT', true],
+  ];
+  for (const [index, [code, label, kind, enteredBy, points, beneficiary, validation]] of events.entries()) {
+    await page.getByRole('button', { name: "Ajouter un type d'événement" }).click();
+    const card = page.getByTestId(`sanda-event-${index}`);
+    await card.getByLabel('Code', { exact: true }).fill(code);
+    await card.getByLabel('Libellé (affiché sur les boutons)').fill(label);
+    await card.getByLabel('Nature').selectOption(kind);
+    await card.getByLabel('Saisi par').selectOption(enteredBy);
+    await card.getByLabel('Points', { exact: true }).fill(points);
+    await card.getByLabel('Points attribués').selectOption(beneficiary);
+    if (validation) await card.getByLabel("Compte seulement après validation par l'arbitre central").check();
+  }
+  await page.getByLabel('Le combat se gagne').selectOption('ROUND');
+  await page.getByLabel('Règle de vote des feuilles').selectOption('PLURALITY');
+  await page.getByLabel('Rounds gagnés pour la victoire').fill('2');
+  await page.getByLabel('Rounds supplémentaires possibles').fill('1');
+  await page.getByLabel(/le round supplémentaire passe avant/).check();
+  await page.getByRole('button', { name: 'Ajouter un critère' }).nth(1).click();
+  await page.getByLabel('Départage du combat 1', { exact: true }).selectOption('LIGHTER_WEIGHT');
+  await page.getByLabel('Troisième place (élimination directe)').selectOption('SHARED');
+}
+
 test.beforeAll(async ({ request }) => {
   await ensureAdminPassword(request);
 });
@@ -98,6 +135,12 @@ test("l'administrateur saisit et valide un règlement Sanda", async ({ page }) =
   await page.getByLabel('Les règles de pesée de ce texte sont renseignées').check();
   await page.getByLabel('Tolérance au-dessus du maximum (kg)').fill('0');
   await page.getByLabel('Tolérance en dessous du minimum (kg)').fill('0');
+
+  // Règles de combat (phase 3) : rien n'est pré-rempli, un champ vide est refusé.
+  await page.getByLabel('Les règles de combat de ce texte sont renseignées').check();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('Sanda — nombre de rounds : nombre requis')).toBeVisible();
+  await fillSandaRules(page);
 
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Version enregistrée')).toBeVisible();

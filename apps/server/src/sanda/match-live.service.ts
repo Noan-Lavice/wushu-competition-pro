@@ -169,6 +169,7 @@ export class MatchLiveService implements OnApplicationBootstrap, OnModuleDestroy
         corner: e.corner,
         roundNumber: e.roundNumber,
         judgeSeat: e.judgeSeat,
+        authorUserId: e.authorUserId,
         authorName: e.author?.displayName ?? null,
         status: e.status,
         occurredAt: e.occurredAt.toISOString(),

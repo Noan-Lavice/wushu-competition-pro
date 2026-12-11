@@ -16,8 +16,8 @@ valider une version Sanda. Elle contient :
 
 | Élément | Contenu |
 |---|---|
-| `match` | nombre de rounds, durée d'un round, durée du repos (secondes) |
-| `overrides` | durées ou nombre de rounds différents pour une catégorie d'âge (ex. jeunes) |
+| `timing` | nombre de rounds, durée d'un round, durée du repos (secondes) |
+| `timingOverrides` | durées ou nombre de rounds différents pour une catégorie d'âge (ex. jeunes) |
 | `judging.mode` | `JUDGES` : chaque juge de côté tient sa propre feuille ; `TABLE` : une seule feuille tenue par la table |
 | `judging.judgesCount` | nombre de juges de côté (mode `JUDGES`) |
 | `eventTypes` | événements saisissables (code, libellé, nature, qui le saisit, points, bénéficiaire, validation par l'arbitre, limite) |
@@ -25,6 +25,11 @@ valider une version Sanda. Elle contient :
 | `decision.roundsToWin` | rounds gagnés qui donnent la victoire (fin anticipée), mode `ROUND` |
 | `decision.extraRounds` | rounds supplémentaires possibles en cas d'égalité |
 | `decision.roundTieBreakers` / `decision.matchTieBreakers` | critères de départage, dans l'ordre |
+| `decision.extraRoundBeforeTieBreakers` | en cas d'égalité, round supplémentaire avant (ou après) les critères du combat |
+| `bracket.thirdPlace` | `MATCH` : combat pour la 3e place ; `SHARED` : deux médailles de bronze ; `NONE` : pas de 3e place |
+
+Ces règles se saisissent dans **Règlements → version → Règles de combat**.
+Aucun champ n'est pré-rempli : un champ vide est refusé à l'enregistrement.
 
 Nature d'un événement (`kind`) :
 
@@ -84,7 +89,7 @@ le serveur ; il ne compte jamais seul.
 Phases : `READY` (prêt pour le round) → `RUNNING` / `PAUSED` (round) →
 `REST` (repos) → `READY` (round suivant)… → `ENDED`.
 
-Actions : démarrer, pause (avec motif : arrêt, soins, comptage…), reprendre,
+Actions : démarrer, pause (avec motif libre facultatif), reprendre,
 fin de round anticipée, corriger le temps, réinitialiser le round. La fin de
 round et la fin du repos sont déclenchées par le serveur à l'heure exacte.
 Chaque action est inscrite dans la chronologie du combat.
@@ -106,7 +111,9 @@ table.
 * Têtes de série : placées aux positions standard (1 en haut, 2 en bas, 3 et 4
   dans les quarts opposés…). Les exemptions vont aux têtes de série.
 * Séparation des clubs (option) : le tirage évite, si possible, deux athlètes
-  du même club au premier tour.
+  du même club dans un même combat du premier tour. Limite : un athlète
+  exempté au premier tour peut retrouver au deuxième tour un athlète de son
+  club (la séparation ne regarde pas au-delà du premier tour).
 * Modification manuelle : échange de deux positions tant qu'aucun combat du
   tableau n'a commencé ; chaque modification est journalisée.
 * Nouveau tirage possible tant qu'aucun combat n'a commencé.
@@ -128,7 +135,36 @@ table.
 * Correction d'un résultat validé : motif obligatoire, nouvelle révision,
   journal d'audit ; refusée si le combat suivant a déjà commencé.
 
-## 6. Temps réel
+* Combat en cours d'une aire : le combat « en cours » ou, à défaut, le premier
+  combat « prêt » dans l'ordre du programme. Les pupitres des juges le suivent
+  automatiquement.
+* Classement : calculé à la demande à partir des combats validés (podium d'un
+  tableau à élimination, classement d'une poule par victoires puis
+  confrontation directe entre deux athlètes). Il n'est pas encore enregistré
+  dans la table des classements (prévu avec les résultats en phase 4). Une
+  égalité de poule que ces critères ne tranchent pas est signalée et laissée à
+  l'organisateur.
+
+## 6. Écrans
+
+* **Feuille de combat** (`/combats/fiche/`) pour la table, l'arbitre et la
+  direction : chronomètre et ses commandes, saisie des événements de
+  l'arbitre ou de la table, validation des événements, feuilles de pointage,
+  liste des événements, journal du chronomètre, décision manuelle, validation,
+  publication et correction du résultat. Chaque bouton n'apparaît qu'avec la
+  permission correspondante sur l'aire.
+* **Pupitre de juge** (`/pupitre/`), plein écran, pour tablette ou
+  téléphone : gros boutons rouge / bleu des événements « juge » du règlement,
+  points de sa propre feuille pour le round en cours, annulation de ses
+  dernières saisies. Une saisie qui n'atteint pas le serveur (Wi-Fi coupé)
+  reste en file et est renvoyée avec le même identifiant ; la file est perdue
+  si l'on ferme la page. Il remplace provisoirement l'application mobile
+  (phase 5).
+* Fiche de compétition : onglets **Tableaux** (tirage, échange de positions,
+  tableau, podium) et **Programme** (répartition sur les aires, ordre de
+  passage) ; bouton **Jury** sur chaque aire.
+
+## 7. Temps réel
 
 Canal Socket.IO existant (`/realtime`). Un appareil rejoint un combat
 (`match:join`) ou une aire (`arena:join`) après contrôle de ses droits ; il
@@ -136,3 +172,13 @@ reçoit l'état complet (`match:state`) à chaque changement. Les commandes
 (chronomètre, événements, résultats) passent par l'API REST, ce qui garde les
 contrôles de droits et l'audit au même endroit ; chaque événement porte un
 identifiant unique côté client pour que l'envoi soit idempotent.
+
+Les écrans de tableaux et de programme rejoignent le salon de la compétition
+(`competition:join`) et se rechargent à chaque `matches:changed`. Après une
+coupure, l'appareil rejoint à nouveau ses salons et recharge l'état complet.
+
+Tous les appareils d'un combat reçoivent l'état complet, y compris les
+feuilles des autres juges ; le pupitre n'affiche que la feuille du juge. Si
+votre règlement exige que les juges ne puissent pas voir les autres feuilles
+même techniquement, l'état envoyé aux juges devra être filtré (point à
+valider).

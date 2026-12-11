@@ -30,7 +30,7 @@ Rapport : [../rapports/phase-1.md](../rapports/phase-1.md).
 * Pesées : enregistrement, changement de catégorie, repesée autorisée.
 * Attribution des rôles par compétition et par aire depuis l'interface.
 
-Rapport : [../rapports/phase-2.md](../rapports/phase-2.md) — développée et testée, en attente de validation.
+Rapport : [../rapports/phase-2.md](../rapports/phase-2.md) — fusionnée (PR #2).
 
 ## Phase 3 — Sanda
 
@@ -40,6 +40,9 @@ Rapport : [../rapports/phase-2.md](../rapports/phase-2.md) — développée et t
 * Saisie des événements par les juges et la table, validation par l'arbitre.
 * Calcul du vainqueur selon la version de règlement de la compétition.
 * Résultats, corrections tracées, publication.
+
+Rapport : [../rapports/phase-3.md](../rapports/phase-3.md) — développée et testée, en attente de validation.
+Conception : [module-sanda.md](module-sanda.md).
 
 ## Phase 4 — Taolu
 

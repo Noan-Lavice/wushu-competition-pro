@@ -219,6 +219,37 @@ attribuées** aux rôles ; leurs écrans et routes arrivent dans les phases 3 à
   personne qui a cette permission (directeur de compétition, organisateur,
   administrateur par défaut).
 
+### Précisions apportées par la phase 3 (Sanda)
+
+Chaque action d'un combat est contrôlée **sur l'aire du combat** : un rôle
+attribué pour une aire ne vaut que sur cette aire ; un rôle de compétition vaut
+sur toutes ses aires.
+
+| Action | Permission | Rôles qui l'ont par défaut |
+|---|---|---|
+| Voir les tableaux | `brackets.read` | tous les rôles qui consultent la compétition |
+| Tirer au sort, refaire un tirage | `brackets.draw` | directeur de compétition, organisateur, administrateur |
+| Échanger deux positions, supprimer un tableau | `brackets.manage` | idem |
+| Voir les combats, suivre un combat en direct | `matches.read` | tous les officiels, consultation seule |
+| Programmer les combats, changer l'ordre | `matches.manage` | responsable d'aire, directeur, organisateur |
+| Piloter le chronomètre | `matches.timer.control` | secrétaire de table, responsable d'aire |
+| Saisir les événements de l'arbitre ou de la table | `matches.events.record` | secrétaire de table, arbitre central |
+| Valider, refuser ou annuler un événement ; arrêter le combat sur décision | `matches.events.validate` | arbitre central |
+| Saisir comme juge de côté (sur sa seule feuille) | `matches.judge.decision` + siège dans le jury du combat | juge Sanda |
+| Valider ou corriger un résultat ; arrêter le combat sur décision | `matches.result.validate` | directeur de compétition, organisateur |
+| Publier un résultat validé | `results.publish` | responsable des résultats, directeur, organisateur |
+| Composer le jury d'une aire | `arenas.manage` | directeur, organisateur |
+
+L'administrateur général a toutes les permissions. La liste des comptes
+proposée dans la fenêtre « Jury » demande `users.read` (directeur,
+organisateur, administrateur).
+
+Un compte placé dans le jury d'une aire doit aussi avoir le rôle
+correspondant (sinon la fenêtre « Jury » l'indique « rôle manquant »). Un
+juge ne peut saisir que s'il occupe un siège dans le jury **recopié au début
+du combat**. Chacun peut annuler sa propre saisie tant qu'elle n'a pas été
+traitée par l'arbitre.
+
 ## Points à valider avec l'organisation
 
 * La répartition exacte des droits entre « Arbitre central », « Juge Sanda » et

@@ -5,11 +5,13 @@ Logiciel de gestion, d'arbitrage et de notation des compétitions de Wushu
 de la salle : aucun cloud, aucune connexion Internet nécessaire pendant
 l'événement. Toutes les données restent sur le PC de l'organisateur.
 
-> **État : phases 1 et 2 sur 7.** Phase 1 (fondations) validée. Phase 2
-> (compétitions, règlements, clubs, athlètes, catégories, inscriptions, import
-> CSV / Excel, pesées) développée et testée, en attente de validation. Les
-> modules Sanda, Taolu, écrans publics et application mobile arrivent dans les
-> phases suivantes : voir le [plan](docs/architecture/plan-par-phases.md).
+> **État : phases 1 à 3 sur 7.** Phases 1 (fondations) et 2 (compétitions,
+> règlements, clubs, athlètes, catégories, inscriptions, import CSV / Excel,
+> pesées) fusionnées. Phase 3 (Sanda : règles de combat, tableaux et tirage,
+> programme des aires, jury, chronomètre officiel, feuille de combat, pupitre
+> des juges, résultats) développée et testée, en attente de validation. Taolu,
+> écrans publics et application mobile arrivent dans les phases suivantes :
+> voir le [plan](docs/architecture/plan-par-phases.md).
 
 ## Démarrage rapide
 
@@ -68,11 +70,14 @@ l'utilisateur PostgreSQL doit avoir le droit
 * [Plan par phases](docs/architecture/plan-par-phases.md)
 * [Installation Windows](docs/installation/installation-windows.md)
 * [Réseau local](docs/network/reseau-local.md)
-* [API phase 1](docs/api/api-phase-1.md), [API phase 2](docs/api/api-phase-2.md)
+* [Module Sanda (conception)](docs/architecture/module-sanda.md)
+* [API phase 1](docs/api/api-phase-1.md), [API phase 2](docs/api/api-phase-2.md), [API phase 3](docs/api/api-phase-3.md)
 * [Premiers pas](docs/user-guides/premiers-pas.md)
 * [Préparer une compétition](docs/user-guides/preparer-une-competition.md)
+* [Utiliser le module Sanda](docs/user-guides/utiliser-le-module-sanda.md)
 * [Rapport de la phase 1](docs/rapports/phase-1.md)
 * [Rapport de la phase 2](docs/rapports/phase-2.md)
+* [Rapport de la phase 3](docs/rapports/phase-3.md)
 
 ## Règlements sportifs
 

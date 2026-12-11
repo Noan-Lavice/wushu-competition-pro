@@ -11,7 +11,7 @@ import { Input } from '@wcp/ui/input';
 import { Select } from '@wcp/ui/select';
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from '@wcp/ui/table';
 import { arenaSchema } from '@wcp/validation';
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Gavel, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog, ErrorAlert, Field, LoadingBlock } from '@/components/common';
@@ -20,6 +20,7 @@ import { usePermissions } from '@/lib/auth';
 import { generalError, useForm } from '@/lib/forms';
 import { ARENA_STATUS_LABELS } from '@/lib/labels';
 import { competitionKey, useArenas } from '@/lib/queries';
+import { OfficialsDialog } from '@/components/sanda/officials-dialog';
 import { isLocked } from './detail';
 
 function ArenaDialog({
@@ -107,6 +108,9 @@ export function ArenasTab({ competition }: { competition: CompetitionDto }) {
   const { data: arenas, error, isLoading } = useArenas(competition.id);
   const [editing, setEditing] = useState<ArenaDto | 'new' | null>(null);
   const [removing, setRemoving] = useState<ArenaDto | null>(null);
+  const [jury, setJury] = useState<ArenaDto | null>(null);
+  const sanda = competition.disciplines.includes('SANDA');
+  const showActions = canManage || sanda;
   const nextNumber = Math.max(0, ...(arenas ?? []).map((a) => a.number)) + 1;
 
   return (
@@ -132,7 +136,7 @@ export function ArenasTab({ competition }: { competition: CompetitionDto }) {
                 <TableHead className="w-16">N°</TableHead>
                 <TableHead>Nom</TableHead>
                 <TableHead>État</TableHead>
-                {canManage ? <TableHead className="w-28" /> : null}
+                {showActions ? <TableHead className="w-40" /> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -149,20 +153,29 @@ export function ArenasTab({ competition }: { competition: CompetitionDto }) {
                     <TableCell>
                       <Badge variant={arena.status === 'ACTIVE' ? 'success' : 'secondary'}>{ARENA_STATUS_LABELS[arena.status]}</Badge>
                     </TableCell>
-                    {canManage ? (
+                    {showActions ? (
                       <TableCell className="text-right">
-                        <Button size="icon" variant="ghost" aria-label={`Modifier ${arena.name}`} onClick={() => setEditing(arena)}>
-                          <Pencil />
-                        </Button>
-                        <Button size="icon" variant="ghost" aria-label={`Supprimer ${arena.name}`} onClick={() => setRemoving(arena)}>
-                          <Trash2 className="text-destructive" />
-                        </Button>
+                        {sanda ? (
+                          <Button size="sm" variant="outline" className="mr-1" onClick={() => setJury(arena)}>
+                            <Gavel /> Jury
+                          </Button>
+                        ) : null}
+                        {canManage ? (
+                          <>
+                            <Button size="icon" variant="ghost" aria-label={`Modifier ${arena.name}`} onClick={() => setEditing(arena)}>
+                              <Pencil />
+                            </Button>
+                            <Button size="icon" variant="ghost" aria-label={`Supprimer ${arena.name}`} onClick={() => setRemoving(arena)}>
+                              <Trash2 className="text-destructive" />
+                            </Button>
+                          </>
+                        ) : null}
                       </TableCell>
                     ) : null}
                   </TableRow>
                 ))
               ) : (
-                <TableEmpty colSpan={canManage ? 4 : 3}>Aucune aire définie.</TableEmpty>
+                <TableEmpty colSpan={showActions ? 4 : 3}>Aucune aire définie.</TableEmpty>
               )}
             </TableBody>
           </Table>
@@ -176,6 +189,7 @@ export function ArenasTab({ competition }: { competition: CompetitionDto }) {
           onClose={() => setEditing(null)}
         />
       ) : null}
+      {jury ? <OfficialsDialog competition={competition} arena={jury} onClose={() => setJury(null)} /> : null}
       {removing ? (
         <ConfirmDialog
           open

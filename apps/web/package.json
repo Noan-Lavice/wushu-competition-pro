@@ -1,6 +1,6 @@
 {
   "name": "@wcp/web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Interface principale de gestion (Next.js) — servie par le serveur local en production.",
   "type": "module",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
+    "@wcp/rules-engine": "workspace:*",
     "@wcp/shared": "workspace:*",
     "@wcp/types": "workspace:*",
     "@wcp/ui": "workspace:*",

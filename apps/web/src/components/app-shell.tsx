@@ -92,7 +92,7 @@ function ThemeToggle() {
 }
 
 function RealtimeIndicator() {
-  const status = useRealtime(true);
+  const status = useRealtime();
   const offset = status.clockOffsetMs;
   return (
     <div
