@@ -3,12 +3,20 @@ import type { Prisma } from '@wcp/database';
 import { checkWeight } from '@wcp/rules-engine';
 import type { Paginated, RegistrationDto, RegistrationStatus, WeighInDto } from '@wcp/types';
 import type { CreateRegistrationInput, ListRegistrationsQuery, UpdateRegistrationInput } from '@wcp/validation';
+
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthContext } from '../auth/auth.types.js';
 import { assertCompetitionEditable, decimalToString } from '../common/competition-access.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type CategoryWithRefs, type CompetitionRules, EligibilityService, weightBounds } from './eligibility.service.js';
+
+const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
+  PENDING: 'à valider',
+  VALIDATED: 'validée',
+  REJECTED: 'refusée',
+  CANCELLED: 'annulée',
+};
 
 export const WEIGH_IN_INCLUDE = {
   athlete: { select: { firstName: true, lastName: true } },
@@ -274,7 +282,9 @@ export class RegistrationsService {
       CANCELLED: ['PENDING'],
     };
     if (!allowed[current.status].includes(target)) {
-      throw new ConflictException(`Passage impossible de « ${current.status} » à « ${target} »`);
+      throw new ConflictException(
+        `Passage impossible de « ${REGISTRATION_STATUS_LABELS[current.status]} » à « ${REGISTRATION_STATUS_LABELS[target]} »`,
+      );
     }
     // Réactiver = refaire les contrôles (le règlement ou la fiche ont pu changer).
     if (target === 'PENDING' && (current.status === 'CANCELLED' || current.status === 'REJECTED') && current.categoryId) {

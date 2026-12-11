@@ -1,9 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PERMISSIONS, ROLE_SCOPE_LABELS } from '@wcp/shared';
-import type { GrantDto, Paginated, RoleDto, SessionDto, UserSummaryDto } from '@wcp/types';
-import { Alert, AlertDescription } from '@wcp/ui/alert';
+import { PERMISSIONS, ROLE_SCOPE_LABELS, type RoleScope } from '@wcp/shared';
+import type { ArenaDto, CompetitionDto, GrantDto, Paginated, RoleDto, SessionDto, UserSummaryDto } from '@wcp/types';
 import { Badge } from '@wcp/ui/badge';
 import { Button } from '@wcp/ui/button';
 import { Card, CardContent } from '@wcp/ui/card';
@@ -13,7 +12,7 @@ import { Input } from '@wcp/ui/input';
 import { Select } from '@wcp/ui/select';
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from '@wcp/ui/table';
 import { createUserSchema, resetPasswordSchema } from '@wcp/validation';
-import { Info, KeyRound, Loader2, LogOut, Plus, Search, ShieldPlus, Trash2, Unlock, UserCheck, UserX } from 'lucide-react';
+import { KeyRound, Loader2, LogOut, Plus, Search, ShieldPlus, Trash2, Unlock, UserCheck, UserX } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog, ErrorAlert, Field, LoadingBlock, PageHeader, Pagination } from '@/components/common';
@@ -161,6 +160,117 @@ function ResetPasswordDialog({ user, open, onOpenChange }: { user: UserSummaryDt
   );
 }
 
+/**
+ * Attribution d'un rôle : globale, limitée à une compétition, ou à une aire
+ * d'une compétition, selon les portées autorisées pour le rôle.
+ */
+function RoleAssignment({ userId, roles, onAssigned }: { userId: string; roles: RoleDto[]; onAssigned: () => Promise<void> }) {
+  const { canAnywhere } = usePermissions();
+  const [scope, setScope] = useState<RoleScope>('GLOBAL');
+  const [roleCode, setRoleCode] = useState('');
+  const [competitionId, setCompetitionId] = useState('');
+  const [arenaId, setArenaId] = useState('');
+  const canListCompetitions = canAnywhere(PERMISSIONS.COMPETITIONS_READ);
+
+  const competitions = useQuery({
+    queryKey: ['competitions', 'list', 'role-assignment'],
+    queryFn: () => api<Paginated<CompetitionDto>>('/competitions', { query: { pageSize: 200 } }),
+    enabled: scope !== 'GLOBAL' && canListCompetitions,
+  });
+  const arenas = useQuery({
+    queryKey: ['competitions', competitionId, 'arenas'],
+    queryFn: () => api<ArenaDto[]>(`/competitions/${competitionId}/arenas`),
+    enabled: scope === 'ARENA' && !!competitionId,
+  });
+
+  const assign = useMutation({
+    mutationFn: () =>
+      api(`/users/${userId}/roles`, {
+        method: 'POST',
+        body: {
+          roleCode,
+          ...(scope !== 'GLOBAL' ? { competitionId } : {}),
+          ...(scope === 'ARENA' ? { arenaId } : {}),
+        },
+      }),
+    onSuccess: async () => {
+      toast.success('Rôle attribué');
+      setRoleCode('');
+      await onAssigned();
+    },
+  });
+
+  const scopes = (['GLOBAL', 'COMPETITION', 'ARENA'] as const).filter((s) => roles.some((r) => r.allowedScopes.includes(s)));
+  const scopedRoles = roles.filter((r) => r.allowedScopes.includes(scope));
+  const ready = !!roleCode && (scope === 'GLOBAL' || !!competitionId) && (scope !== 'ARENA' || !!arenaId);
+
+  return (
+    <div className="flex flex-col gap-2 rounded-md border p-3">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Select
+          value={scope}
+          onChange={(e) => {
+            setScope(e.target.value as RoleScope);
+            setRoleCode('');
+            setArenaId('');
+          }}
+          aria-label="Portée du rôle"
+        >
+          {scopes.map((s) => (
+            <option key={s} value={s}>
+              {s === 'GLOBAL' ? 'Portée : globale' : s === 'COMPETITION' ? 'Portée : une compétition' : 'Portée : une aire'}
+            </option>
+          ))}
+        </Select>
+        <Select value={roleCode} onChange={(e) => setRoleCode(e.target.value)} aria-label="Rôle à attribuer">
+          <option value="">Choisir un rôle…</option>
+          {scopedRoles.map((role) => (
+            <option key={role.code} value={role.code}>
+              {role.label}
+            </option>
+          ))}
+        </Select>
+        {scope !== 'GLOBAL' ? (
+          <Select
+            value={competitionId}
+            onChange={(e) => {
+              setCompetitionId(e.target.value);
+              setArenaId('');
+            }}
+            aria-label="Compétition"
+            className={scope === 'COMPETITION' ? 'sm:col-span-2' : undefined}
+          >
+            <option value="">{canListCompetitions ? 'Choisir la compétition…' : 'Liste des compétitions non accessible'}</option>
+            {(competitions.data?.items ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
+        {scope === 'ARENA' ? (
+          <Select value={arenaId} onChange={(e) => setArenaId(e.target.value)} aria-label="Aire" disabled={!competitionId}>
+            <option value="">{competitionId && arenas.data?.length === 0 ? 'Aucune aire dans cette compétition' : 'Choisir l’aire…'}</option>
+            {(arenas.data ?? []).map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.number}. {a.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
+      </div>
+      <Button className="self-start" onClick={() => assign.mutate()} disabled={!ready || assign.isPending}>
+        <ShieldPlus /> Attribuer
+      </Button>
+      {assign.error ? <ErrorAlert error={assign.error} /> : null}
+      <p className="text-xs text-muted-foreground">
+        Un rôle limité à une aire donne, au niveau de la compétition, uniquement la consultation. Vous ne pouvez attribuer que
+        des permissions que vous possédez vous-même dans la portée choisie.
+      </p>
+    </div>
+  );
+}
+
 type Confirm = { title: string; description: string; label: string; destructive?: boolean; run: () => Promise<unknown> } | null;
 
 function UserDialog({ userId, onClose }: { userId: string; onClose: () => void }) {
@@ -172,7 +282,6 @@ function UserDialog({ userId, onClose }: { userId: string; onClose: () => void }
   const canSessions = can(PERMISSIONS.SESSIONS_MANAGE);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [resetOpen, setResetOpen] = useState(false);
-  const [roleCode, setRoleCode] = useState('');
   const [edit, setEdit] = useState<{ displayName: string; email: string } | null>(null);
 
   const { data: user, error, isLoading } = useQuery({
@@ -199,15 +308,6 @@ function UserDialog({ userId, onClose }: { userId: string; onClose: () => void }
     await refresh();
   };
 
-  const assign = useMutation({
-    mutationFn: () => api(`/users/${userId}/roles`, { method: 'POST', body: { roleCode } }),
-    onSuccess: async () => {
-      toast.success('Rôle attribué');
-      setRoleCode('');
-      await refresh();
-    },
-  });
-
   const saveEdit = useMutation({
     mutationFn: (body: { displayName: string; email: string }) =>
       api(`/users/${userId}`, { method: 'PATCH', body: { displayName: body.displayName, email: body.email || null } }),
@@ -218,7 +318,6 @@ function UserDialog({ userId, onClose }: { userId: string; onClose: () => void }
     },
   });
 
-  const globalRoles = (roles ?? []).filter((r) => r.allowedScopes.includes('GLOBAL'));
   const isSelf = me?.id === userId;
 
   return (
@@ -358,31 +457,7 @@ function UserDialog({ userId, onClose }: { userId: string; onClose: () => void }
                   ))}
                 </ul>
               )}
-              {canAssign ? (
-                <div className="flex flex-col gap-2">
-                  <div className="flex gap-2">
-                    <Select value={roleCode} onChange={(e) => setRoleCode(e.target.value)} aria-label="Rôle à attribuer">
-                      <option value="">Choisir un rôle global…</option>
-                      {globalRoles.map((role) => (
-                        <option key={role.code} value={role.code}>
-                          {role.label}
-                        </option>
-                      ))}
-                    </Select>
-                    <Button onClick={() => assign.mutate()} disabled={!roleCode || assign.isPending}>
-                      <ShieldPlus /> Attribuer
-                    </Button>
-                  </div>
-                  {assign.error ? <ErrorAlert error={assign.error} /> : null}
-                  <Alert variant="info">
-                    <Info className="size-4" />
-                    <AlertDescription>
-                      Les attributions limitées à une compétition ou à une aire (juges, arbitres, responsables d&apos;aire)
-                      sont gérées par le serveur et deviennent sélectionnables ici avec le module Compétitions (phase 2).
-                    </AlertDescription>
-                  </Alert>
-                </div>
-              ) : null}
+              {canAssign ? <RoleAssignment userId={userId} roles={roles ?? []} onAssigned={refresh} /> : null}
             </section>
 
             {canSessions && sessions ? (

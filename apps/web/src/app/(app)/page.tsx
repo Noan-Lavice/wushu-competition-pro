@@ -13,7 +13,7 @@ import { formatRelative } from '@/lib/format';
 
 const ROADMAP = [
   { phase: 1, label: 'Architecture, comptes, rôles et permissions', done: true },
-  { phase: 2, label: 'Compétitions, clubs, athlètes, catégories, inscriptions, pesées, import', done: false },
+  { phase: 2, label: 'Compétitions, clubs, athlètes, catégories, inscriptions, pesées, import', done: true },
   { phase: 3, label: 'Module Sanda : combats, chronomètre serveur, événements, résultats', done: false },
   { phase: 4, label: 'Module Taolu : jurys, notes, déductions, calculs, classements', done: false },
   { phase: 5, label: 'Application mobile Android et iOS, appairage QR, hors connexion', done: false },
@@ -80,7 +80,7 @@ export default function DashboardPage() {
               <StatCard
                 label="Compétitions"
                 value={data.competitions.total}
-                detail="Création et gestion : phase 2"
+                detail={<Link className="underline-offset-4 hover:underline" href="/competitions/">Voir les compétitions</Link>}
                 icon={<Trophy />}
               />
             ) : null}

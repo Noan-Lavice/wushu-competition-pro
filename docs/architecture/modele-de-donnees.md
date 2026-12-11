@@ -113,11 +113,30 @@ tentait de les contourner. Elles sont vérifiées par les tests d'intégration
 | Une aire référencée appartient bien à la même compétition | déclencheurs `*_arena_competition` (rôles, affectations, combats, passages, appareils, appairages, écrans) |
 | Une catégorie référencée appartient bien à la même compétition | déclencheurs `*_category_competition` (inscriptions, combats, passages, tableaux, affectations, classements) |
 
+La migration `20261211150000_phase2_competitions` ajoute les règles propres aux
+compétitions et inscriptions (tests : `apps/server/test/competitions.e2e-spec.ts`
+et `registrations.e2e-spec.ts`) :
+
+| Règle | Mécanisme |
+|---|---|
+| Codes de catégories d'âge et de poids uniques dans une compétition | index uniques (`NULLS NOT DISTINCT` pour le poids sans catégorie d'âge) |
+| Un dossard n'appartient qu'à un athlète dans une compétition (le même athlète garde le même dossard dans toutes ses catégories) | déclencheur `registrations_bib_number` |
+| Les catégories d'âge et de poids d'une catégorie appartiennent à la même compétition | déclencheurs `categories_refs_competition`, `weight_categories_refs_competition` |
+| Une pesée concerne l'athlète et la compétition de son inscription | déclencheur `weigh_ins_registration` |
+| Une pesée n'est jamais modifiée ni supprimée (une erreur se corrige par une nouvelle pesée) | déclencheur « ajout seul » `weigh_ins_append_only` |
+| Une compétition archivée est en lecture seule, ainsi que ses aires, catégories, inscriptions et pesées | déclencheurs `*_archived_readonly` |
+
+Le serveur applique en plus des règles métier qui dépendent du règlement
+(âge, sexe, poids) : elles sont décrites dans le
+[guide de préparation d'une compétition](../user-guides/preparer-une-competition.md).
+
 ## Migrations
 
 * `20261211120000_init` : création des 44 tables, des types énumérés, des index
   et des clés étrangères (générée par Prisma depuis le schéma).
-* `20261211120100_integrity_rules` : règles ci-dessus (SQL écrit à la main).
+* `20261211120100_integrity_rules` : règles de la phase 1 ci-dessus (SQL écrit à la main).
+* `20261211150000_phase2_competitions` : règles de la phase 2 ci-dessus (SQL écrit
+  à la main, sans changement de tables).
 
 Commandes :
 

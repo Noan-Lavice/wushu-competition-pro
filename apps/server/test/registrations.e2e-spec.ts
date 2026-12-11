@@ -234,6 +234,44 @@ describe('Athlètes, inscriptions, pesées et import', () => {
     expect(serialized).not.toContain('Note privée');
   });
 
+  it("ne transmet les coordonnées d'un club qu'aux gestionnaires des clubs", async () => {
+    await admin
+      .patch(`/api/clubs/${clubId}`)
+      .set(CSRF)
+      .send({ contactName: 'Responsable Club', contactEmail: 'contact@club.test', contactPhone: '0102030405' })
+      .expect(200);
+    const asAdmin = (await admin.get('/api/clubs').query({ pageSize: 200 }).expect(200)).body.items as { id: string; contactEmail: string | null }[];
+    expect(asAdmin.find((c) => c.id === clubId)?.contactEmail).toBe('contact@club.test');
+    // Le responsable de pesée lit les clubs (clubs.read) sans pouvoir les gérer.
+    const asOfficer = (await officer.get('/api/clubs').query({ pageSize: 200 }).expect(200)).body.items as {
+      id: string;
+      contactName: string | null;
+      contactEmail: string | null;
+      contactPhone: string | null;
+    }[];
+    const seen = asOfficer.find((c) => c.id === clubId);
+    expect(seen).toBeDefined();
+    expect([seen?.contactName, seen?.contactEmail, seen?.contactPhone]).toEqual([null, null, null]);
+  });
+
+  it('efface un champ facultatif vidé dans un formulaire de modification', async () => {
+    const id = await createAthlete(admin, {
+      firstName: 'Lin',
+      lastName: uniqueName('Wang'),
+      birthDate: '2012-01-15',
+      sex: 'FEMALE',
+      licenseNumber: uniqueName('LIC'),
+      level: 'Débutant',
+    });
+    const cleared = await admin.patch(`/api/athletes/${id}`).set(CSRF).send({ licenseNumber: '', level: '' }).expect(200);
+    expect(cleared.body.licenseNumber).toBeNull();
+    expect(cleared.body.level).toBeNull();
+    // Un champ absent du corps reste inchangé.
+    const untouched = await admin.patch(`/api/athletes/${id}`).set(CSRF).send({ firstName: 'Lina' }).expect(200);
+    expect(untouched.body.firstName).toBe('Lina');
+    expect(untouched.body.birthDate).toBe('2012-01-15');
+  });
+
   it('refuse les nouvelles inscriptions une fois les inscriptions fermées', async () => {
     await ctx.prisma.competition.update({ where: { id: competitionId }, data: { status: 'REGISTRATION_CLOSED' } });
     const athlete = await createAthlete(admin, { firstName: 'Tard', lastName: uniqueName('Retard'), birthDate: '2014-06-06', sex: 'MALE' });

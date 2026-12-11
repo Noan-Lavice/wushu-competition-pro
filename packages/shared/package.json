@@ -1,6 +1,6 @@
 {
   "name": "@wcp/shared",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Constantes, catalogue des permissions, rôles et règles d'accès partagés entre serveur, interface et application mobile.",
   "type": "module",

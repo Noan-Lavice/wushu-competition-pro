@@ -1,6 +1,6 @@
 import { decimalKgSchema, ruleVersionConfigSchema } from '@wcp/rules-engine';
 import { z } from 'zod';
-import { idSchema, optionalText, paginationSchema } from './common.js';
+import { idSchema, nullableText, optionalText, paginationSchema } from './common.js';
 
 /** Date civile AAAA-MM-JJ (sans heure). */
 export const dateOnlySchema = z
@@ -40,7 +40,7 @@ const competitionFields = {
   federationId: optionalId,
   country: countryCodeSchema,
   city: z.string().trim().min(1, { message: 'Ville requise' }).max(120),
-  address: optionalText(300),
+  address: nullableText(300),
   startDate: dateOnlySchema,
   endDate: dateOnlySchema,
   ageReferenceDate: dateOnlySchema,
@@ -125,7 +125,7 @@ export const createRuleSetSchema = z.object({
     .toUpperCase()
     .regex(/^[A-Z0-9][A-Z0-9_-]{1,59}$/, { message: 'Code en majuscules, chiffres, - et _ (2 à 60 caractères)' }),
   name: z.string().trim().min(3).max(200),
-  description: optionalText(2000),
+  description: nullableText(2000),
   discipline: disciplineSchema,
   scope: z.enum(['IWUF', 'FEDERAL', 'NATIONAL', 'REGIONAL', 'COMPETITION']),
   federationId: optionalId,
@@ -135,10 +135,10 @@ export type CreateRuleSetInput = z.infer<typeof createRuleSetSchema>;
 const ruleVersionFields = {
   version: z.string().trim().min(1, { message: 'Numéro de version requis' }).max(40),
   sourceTitle: z.string().trim().min(3, { message: 'Titre du texte officiel requis' }).max(300),
-  sourceEdition: optionalText(100),
-  sourceReference: optionalText(500),
+  sourceEdition: nullableText(100),
+  sourceReference: nullableText(500),
   effectiveFrom: optionalDateOnly,
-  notes: optionalText(5000),
+  notes: nullableText(5000),
   config: ruleVersionConfigSchema,
 };
 
@@ -193,7 +193,7 @@ export const weightCategorySchema = z
     minWeightKg: optionalKg,
     maxWeightKg: optionalKg,
     isFederalException: z.boolean().optional(),
-    notes: optionalText(500),
+    notes: nullableText(500),
     sortOrder: z.coerce.number().int().min(0).max(10_000).optional(),
   })
   .refine((c) => c.minWeightKg === null || c.maxWeightKg === null || Number(c.minWeightKg) < Number(c.maxWeightKg), {
@@ -210,10 +210,10 @@ export const categorySchema = z
     sex: categorySexSchema,
     ageCategoryId: optionalId,
     weightCategoryId: optionalId,
-    taoluEvent: optionalText(80),
-    weapon: optionalText(80),
-    level: optionalText(80),
-    technicalCategory: optionalText(80),
+    taoluEvent: nullableText(80),
+    weapon: nullableText(80),
+    level: nullableText(80),
+    technicalCategory: nullableText(80),
     bracketFormat: z.preprocess(
       (v) => (v === '' ? null : v),
       z.enum(['SINGLE_ELIMINATION', 'ROUND_ROBIN', 'QUALIFICATION', 'COMBINED']).nullable().optional(),

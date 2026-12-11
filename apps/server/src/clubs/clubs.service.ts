@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@wcp/database';
+import { hasPermissionAnywhere, type PermissionGrant, PERMISSIONS } from '@wcp/shared';
 import type { ClubDto, FederationDto, Paginated } from '@wcp/types';
 import type { ClubInput, FederationInput, ListClubsQuery, UpdateClubInput } from '@wcp/validation';
 import { AuditService } from '../audit/audit.service.js';
@@ -10,7 +11,11 @@ import { PrismaService } from '../prisma/prisma.service.js';
 const CLUB_INCLUDE = { federation: { select: { name: true } }, _count: { select: { athletes: true } } } as const;
 type ClubRow = Prisma.ClubGetPayload<{ include: typeof CLUB_INCLUDE }>;
 
-function clubDto(row: ClubRow): ClubDto {
+/**
+ * Les coordonnées du contact (personne physique) ne sont transmises qu'aux
+ * utilisateurs qui gèrent les clubs.
+ */
+function clubDto(row: ClubRow, showContact = true): ClubDto {
   return {
     id: row.id,
     name: row.name,
@@ -19,9 +24,9 @@ function clubDto(row: ClubRow): ClubDto {
     federationName: row.federation?.name ?? null,
     country: row.country,
     city: row.city,
-    contactName: row.contactName,
-    contactEmail: row.contactEmail,
-    contactPhone: row.contactPhone,
+    contactName: showContact ? row.contactName : null,
+    contactEmail: showContact ? row.contactEmail : null,
+    contactPhone: showContact ? row.contactPhone : null,
     athleteCount: row._count.athletes,
   };
 }
@@ -57,7 +62,8 @@ export class ClubsService {
     return { id: row.id, name: row.name, shortName: row.shortName, code: row.code, country: row.country };
   }
 
-  async listClubs(query: ListClubsQuery): Promise<Paginated<ClubDto>> {
+  async listClubs(grants: readonly PermissionGrant[], query: ListClubsQuery): Promise<Paginated<ClubDto>> {
+    const showContact = hasPermissionAnywhere(grants, PERMISSIONS.CLUBS_MANAGE);
     const where: Prisma.ClubWhereInput = query.search
       ? {
           OR: [
@@ -77,7 +83,7 @@ export class ClubsService {
         take: query.pageSize,
       }),
     ]);
-    return { items: rows.map(clubDto), total, page: query.page, pageSize: query.pageSize };
+    return { items: rows.map((row) => clubDto(row, showContact)), total, page: query.page, pageSize: query.pageSize };
   }
 
   async createClub(auth: AuthContext, input: ClubInput, meta: RequestMeta): Promise<ClubDto> {

@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@wcp/database';
-import { hasPermission, PERMISSIONS } from '@wcp/shared';
+import { COMPETITION_STATUS_LABELS, hasPermission, PERMISSIONS } from '@wcp/shared';
 import type { CompetitionDto, CompetitionStatus, Discipline, Paginated } from '@wcp/types';
 import type {
   CreateCompetitionInput,
@@ -207,7 +207,9 @@ export class CompetitionsService {
     const from = current.status as CompetitionStatus;
     if (from === status) return this.toDto(current);
     if (!STATUS_TRANSITIONS[from].includes(status)) {
-      throw new ConflictException(`Passage impossible de « ${from} » à « ${status} »`);
+      throw new ConflictException(
+        `Passage impossible de « ${COMPETITION_STATUS_LABELS[from]} » à « ${COMPETITION_STATUS_LABELS[status]} »`,
+      );
     }
     // Clôturer et archiver relèvent d'une permission dédiée (sensible).
     const closing = status === 'FINISHED' || status === 'ARCHIVED';

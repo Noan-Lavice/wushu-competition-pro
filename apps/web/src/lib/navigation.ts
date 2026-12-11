@@ -4,6 +4,7 @@ export type NavIcon =
   | 'dashboard'
   | 'competitions'
   | 'athletes'
+  | 'rules'
   | 'sanda'
   | 'taolu'
   | 'arenas'
@@ -36,8 +37,9 @@ export const NAVIGATION: NavSection[] = [
     title: 'Compétition',
     items: [
       { href: '/', label: 'Tableau de bord', icon: 'dashboard' },
-      { href: '/competitions', label: 'Compétitions', icon: 'competitions', permission: PERMISSIONS.COMPETITIONS_READ, plannedPhase: 2 },
-      { href: '/athletes', label: 'Athlètes et clubs', icon: 'athletes', permission: PERMISSIONS.ATHLETES_READ, plannedPhase: 2 },
+      { href: '/competitions', label: 'Compétitions', icon: 'competitions', permission: PERMISSIONS.COMPETITIONS_READ },
+      { href: '/athletes', label: 'Athlètes et clubs', icon: 'athletes', permission: PERMISSIONS.ATHLETES_READ },
+      { href: '/reglements', label: 'Règlements', icon: 'rules', permission: PERMISSIONS.RULES_READ },
       { href: '/sanda', label: 'Sanda', icon: 'sanda', permission: PERMISSIONS.MATCHES_READ, plannedPhase: 3 },
       { href: '/taolu', label: 'Taolu', icon: 'taolu', permission: PERMISSIONS.TAOLU_READ, plannedPhase: 4 },
       { href: '/aires', label: 'Aires', icon: 'arenas', permission: PERMISSIONS.ARENAS_READ, plannedPhase: 6 },

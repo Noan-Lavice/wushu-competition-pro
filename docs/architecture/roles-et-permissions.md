@@ -185,10 +185,39 @@ détient lui-même.
 | `backups.restore` | data | Restaurer une sauvegarde | oui |
 | `data.export` | data | Exporter les données | oui |
 
-Les permissions des modules compétitions, athlètes, inscriptions, aires, Sanda,
-Taolu, résultats, règles, affichage et données sont **déjà définies et
-attribuées** aux rôles, mais les écrans et routes correspondants arrivent
-dans les phases 2 à 7.
+Les permissions des modules compétitions, athlètes, clubs, inscriptions,
+catégories, pesées, aires et règlements sont utilisées depuis la phase 2. Celles
+des modules Sanda, Taolu, résultats, affichage et données sont **déjà définies et
+attribuées** aux rôles ; leurs écrans et routes arrivent dans les phases 3 à 7.
+
+### Précisions apportées par la phase 2
+
+* **Attribution depuis l'interface** : la fiche d'un compte permet de choisir la
+  portée (globale, une compétition, une aire), puis le rôle (seuls les rôles
+  autorisés pour cette portée sont proposés), la compétition et l'aire.
+* **Données personnelles des athlètes** (`athletes.personal_data`) : date de
+  naissance complète, licence, nationalité et notes. Sans cette permission,
+  seule l'année de naissance est transmise par le serveur. La permission
+  limitée à une compétition ne vaut que pour les athlètes inscrits à cette
+  compétition.
+* **Annuaire des athlètes** : un compte qui ne fait que consulter les athlètes
+  (`athletes.read`) dans une compétition ne voit que les athlètes inscrits à
+  cette compétition. Un compte qui peut gérer des athlètes (`athletes.manage`)
+  voit tout l'annuaire, pour retrouver un athlète existant au lieu d'en créer un
+  doublon, mais toujours sans les données personnelles s'il n'en a pas la
+  permission.
+* **Coordonnées des clubs** : le nom, l'e-mail et le téléphone du contact d'un
+  club ne sont transmis qu'aux comptes qui ont `clubs.manage`.
+* **Règlements** : par défaut, seul l'administrateur général a `rules.manage`
+  (saisir une version) et `rules.validate` (la valider ou la retirer).
+  L'organisateur n'a que `rules.read`. Si l'organisateur doit saisir les
+  règlements, créez un rôle personnalisé ou attribuez ces permissions.
+* **Clôture et archivage** d'une compétition (`competitions.archive`) : permission
+  distincte de `competitions.manage`.
+* **Repesée** (`weighins.authorize_reweigh`) : un responsable de pesée enregistre
+  la première pesée ; une nouvelle pesée du même athlète doit être faite par une
+  personne qui a cette permission (directeur de compétition, organisateur,
+  administrateur par défaut).
 
 ## Points à valider avec l'organisation
 

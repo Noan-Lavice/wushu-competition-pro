@@ -102,7 +102,7 @@ pnpm start
 La console affiche les adresses à utiliser, par exemple :
 
 ```
-LOG [Démarrage] Wushu Competition Pro 0.1.0 démarré (production)
+LOG [Démarrage] Wushu Competition Pro 0.2.0 démarré (production)
 LOG [Démarrage] Sur cet ordinateur : http://localhost:4000
 LOG [Démarrage] Sur le réseau local (Wi-Fi) : http://192.168.1.20:4000
 ```

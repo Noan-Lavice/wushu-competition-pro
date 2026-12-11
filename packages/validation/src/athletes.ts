@@ -1,6 +1,6 @@
 import { decimalKgSchema } from '@wcp/rules-engine';
 import { z } from 'zod';
-import { idSchema, optionalText, paginationSchema } from './common.js';
+import { idSchema, nullableText, optionalText, paginationSchema } from './common.js';
 import { countryCodeSchema, dateOnlySchema, disciplineSchema, sexSchema } from './competitions.js';
 
 const optionalId = z.preprocess((value) => (value === '' ? null : value), idSchema.nullable().optional());
@@ -19,7 +19,7 @@ const optionalEmail = z.preprocess(
 
 export const federationSchema = z.object({
   name: z.string().trim().min(2, { message: 'Nom requis' }).max(200),
-  shortName: optionalText(40),
+  shortName: nullableText(40),
   code: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
     z.string().trim().toUpperCase().max(20).nullable().optional(),
@@ -30,13 +30,13 @@ export type FederationInput = z.infer<typeof federationSchema>;
 
 export const clubSchema = z.object({
   name: z.string().trim().min(2, { message: 'Nom du club requis' }).max(200),
-  shortName: optionalText(40),
+  shortName: nullableText(40),
   federationId: optionalId,
   country: optionalCountry,
-  city: optionalText(120),
-  contactName: optionalText(120),
+  city: nullableText(120),
+  contactName: nullableText(120),
   contactEmail: optionalEmail,
-  contactPhone: optionalText(40),
+  contactPhone: nullableText(40),
 });
 export type ClubInput = z.infer<typeof clubSchema>;
 export const updateClubSchema = clubSchema.partial();
@@ -63,10 +63,10 @@ export const athleteSchema = z.object({
   country: optionalCountry,
   clubId: optionalId,
   federationId: optionalId,
-  licenseNumber: optionalText(60),
-  level: optionalText(80),
+  licenseNumber: nullableText(60),
+  level: nullableText(80),
   administrativeStatus: z.enum(['INCOMPLETE', 'COMPLETE', 'VERIFIED']).optional(),
-  notes: optionalText(2000),
+  notes: nullableText(2000),
 });
 export type AthleteInput = z.infer<typeof athleteSchema>;
 export const updateAthleteSchema = athleteSchema.partial();
@@ -95,7 +95,7 @@ export const createRegistrationSchema = z.object({
     (value) => (value === '' ? null : value),
     z.coerce.number().int().min(0).max(10_000_000).nullable().optional(),
   ),
-  notes: optionalText(2000),
+  notes: nullableText(2000),
 });
 export type CreateRegistrationInput = z.infer<typeof createRegistrationSchema>;
 
@@ -108,7 +108,7 @@ export const updateRegistrationSchema = z.object({
   ),
   paymentStatus: z.enum(['NOT_REQUIRED', 'DUE', 'PAID', 'WAIVED', 'REFUNDED']).optional(),
   administrativeStatus: z.enum(['INCOMPLETE', 'COMPLETE', 'VERIFIED']).optional(),
-  notes: optionalText(2000),
+  notes: nullableText(2000),
 });
 export type UpdateRegistrationInput = z.infer<typeof updateRegistrationSchema>;
 

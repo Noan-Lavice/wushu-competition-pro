@@ -5,10 +5,10 @@ Logiciel de gestion, d'arbitrage et de notation des compétitions de Wushu
 de la salle : aucun cloud, aucune connexion Internet nécessaire pendant
 l'événement. Toutes les données restent sur le PC de l'organisateur.
 
-> **État : phase 1 sur 7 (fondations), en attente de validation.**
-> Comptes, rôles et permissions, journaux, appareils, serveur et réseau sont
-> fonctionnels et testés. Les modules sportifs (compétitions, inscriptions,
-> pesées, Sanda, Taolu, écrans publics, application mobile) arrivent dans les
+> **État : phases 1 et 2 sur 7.** Phase 1 (fondations) validée. Phase 2
+> (compétitions, règlements, clubs, athlètes, catégories, inscriptions, import
+> CSV / Excel, pesées) développée et testée, en attente de validation. Les
+> modules Sanda, Taolu, écrans publics et application mobile arrivent dans les
 > phases suivantes : voir le [plan](docs/architecture/plan-par-phases.md).
 
 ## Démarrage rapide
@@ -68,9 +68,11 @@ l'utilisateur PostgreSQL doit avoir le droit
 * [Plan par phases](docs/architecture/plan-par-phases.md)
 * [Installation Windows](docs/installation/installation-windows.md)
 * [Réseau local](docs/network/reseau-local.md)
-* [API](docs/api/api-phase-1.md)
+* [API phase 1](docs/api/api-phase-1.md), [API phase 2](docs/api/api-phase-2.md)
 * [Premiers pas](docs/user-guides/premiers-pas.md)
+* [Préparer une compétition](docs/user-guides/preparer-une-competition.md)
 * [Rapport de la phase 1](docs/rapports/phase-1.md)
+* [Rapport de la phase 2](docs/rapports/phase-2.md)
 
 ## Règlements sportifs
 

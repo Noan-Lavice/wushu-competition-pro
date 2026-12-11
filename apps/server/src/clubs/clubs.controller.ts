@@ -46,8 +46,11 @@ export class ClubsController {
 
   @Get('clubs')
   @RequirePermissions(PERMISSIONS.CLUBS_READ, anywhere)
-  listClubs(@Query(new ZodValidationPipe(listClubsQuerySchema)) query: ListClubsQuery): Promise<Paginated<ClubDto>> {
-    return this.clubs.listClubs(query);
+  listClubs(
+    @CurrentAuth() auth: AuthContext,
+    @Query(new ZodValidationPipe(listClubsQuerySchema)) query: ListClubsQuery,
+  ): Promise<Paginated<ClubDto>> {
+    return this.clubs.listClubs(auth.grants, query);
   }
 
   @Post('clubs')
