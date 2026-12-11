@@ -52,7 +52,7 @@ describe('configuration de règlement', () => {
   it('exige les règles de pesée pour le Sanda, pas pour le Taolu', () => {
     const config = ruleVersionConfigSchema.parse({ ageCalculationMode: 'EXACT_DATE' });
     expect(validationBlockers('TAOLU', config)).toEqual([]);
-    expect(validationBlockers('SANDA', config)).toHaveLength(1);
+    expect(validationBlockers('SANDA', config)).toContain('Les règles de pesée (tolérance et bornes) doivent être renseignées pour le Sanda');
   });
 });
 

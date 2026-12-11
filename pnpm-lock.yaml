@@ -252,6 +252,9 @@ importers:
 
   packages/types:
     dependencies:
+      '@wcp/rules-engine':
+        specifier: workspace:*
+        version: link:../rules-engine
       '@wcp/shared':
         specifier: workspace:*
         version: link:../shared

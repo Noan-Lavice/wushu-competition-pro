@@ -185,3 +185,4 @@ export interface TimeSyncResponse {
   serverSentAt: number;
 }
 export * from './phase2.js';
+export * from './phase3.js';

@@ -23,6 +23,36 @@ export const TEST_SANDA_CONFIG = {
     { code: 'M60', name: 'Test -60 kg', sex: 'MALE', ageCategoryCode: 'SEN', minWeightKg: '56', maxWeightKg: '60' },
   ],
   weighIn: { toleranceAboveMaxKg: '0', toleranceBelowMinKg: '0', minBoundInclusive: false, maxBoundInclusive: true },
+  sanda: {
+    timing: { roundsCount: 2, roundDurationSec: 60, restDurationSec: 5 },
+    judging: { mode: 'JUDGES', judgesCount: 3 },
+    eventTypes: [
+      { code: 'J1', label: 'Touche 1 pt (test)', kind: 'SCORE', enteredBy: 'JUDGE', points: 1, beneficiary: 'SELF', requiresValidation: false },
+      { code: 'J2', label: 'Touche 2 pts (test)', kind: 'SCORE', enteredBy: 'JUDGE', points: 2, beneficiary: 'SELF', requiresValidation: false },
+      { code: 'CHUTE', label: 'Chute (test)', kind: 'COUNT', enteredBy: 'REFEREE', points: 2, beneficiary: 'OPPONENT', requiresValidation: false },
+      { code: 'AVERT', label: 'Avertissement (test)', kind: 'PENALTY', enteredBy: 'REFEREE', points: 1, beneficiary: 'OPPONENT', requiresValidation: true },
+      {
+        code: 'COMPTE',
+        label: 'Comptage (test)',
+        kind: 'COUNT',
+        enteredBy: 'REFEREE',
+        points: 0,
+        beneficiary: 'OPPONENT',
+        requiresValidation: false,
+        limit: { atCount: 2, per: 'MATCH', outcome: 'TECHNICAL' },
+      },
+    ],
+    decision: {
+      unit: 'ROUND',
+      voteRule: 'PLURALITY',
+      roundsToWin: 2,
+      extraRounds: 1,
+      extraRoundBeforeTieBreakers: true,
+      roundTieBreakers: [{ type: 'FEWER_EVENTS', eventCode: 'AVERT' }],
+      matchTieBreakers: [{ type: 'LIGHTER_WEIGHT' }],
+    },
+    bracket: { thirdPlace: 'MATCH' },
+  },
 };
 
 let sequence = 0;

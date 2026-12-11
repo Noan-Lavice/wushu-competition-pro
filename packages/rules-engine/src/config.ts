@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { ruleCodeSchema } from './codes.js';
 import { pendingValidationPointSchema } from './rule-version.js';
+import { sandaBlockers, sandaRulesIssues, sandaRulesSchema } from './sanda.js';
 
 /**
- * Contenu d'une version de règlement (partie « phase 2 » : âge, catégories,
- * pesée). Les parties Sanda (phase 3) et Taolu (phase 4) s'ajouteront ici.
+ * Contenu d'une version de règlement : âge, catégories, pesée (phase 2), règles
+ * de combat Sanda (phase 3). La partie Taolu (phase 4) s'ajoutera ici.
  *
  * Aucune valeur réglementaire n'a de valeur par défaut : l'organisateur saisit
  * celles de son règlement. Ce qui n'est pas encore confirmé va dans
@@ -19,12 +21,7 @@ export const decimalKgSchema = z
     message: 'Poids invalide (ex. 60 ou 60,5 ; deux décimales au plus)',
   });
 
-const codeSchema = z
-  .string()
-  .trim()
-  .min(1, { message: 'Code requis' })
-  .max(40)
-  .regex(/^[A-Za-z0-9._+-]+$/, { message: 'Code : lettres, chiffres, . _ + - (sans espace)' });
+const codeSchema = ruleCodeSchema;
 
 const ageSchema = z.number().int().min(0).max(120).nullable();
 
@@ -71,6 +68,8 @@ export const ruleVersionConfigSchema = z
     ageCategories: z.array(ageCategoryTemplateSchema).max(200).default([]),
     weightCategories: z.array(weightCategoryTemplateSchema).max(500).default([]),
     weighIn: weighInRulesSchema.nullable().default(null),
+    /** Règles de combat Sanda (phase 3). */
+    sanda: sandaRulesSchema.nullable().default(null),
   })
   .superRefine((config, ctx) => {
     const ageCodes = new Set<string>();
@@ -102,6 +101,11 @@ export const ruleVersionConfigSchema = z
         ctx.addIssue({ code: 'custom', message: 'Le poids minimum doit être inférieur au maximum', path: ['weightCategories', index, 'maxWeightKg'] });
       }
     });
+    if (config.sanda) {
+      for (const issue of sandaRulesIssues(config.sanda, ageCodes)) {
+        ctx.addIssue({ code: 'custom', message: issue.message, path: ['sanda', ...issue.path] });
+      }
+    }
   });
 
 export type RuleVersionConfig = z.infer<typeof ruleVersionConfigSchema>;
@@ -121,5 +125,6 @@ export function validationBlockers(discipline: Discipline, config: RuleVersionCo
   if (discipline === 'SANDA' && !config.weighIn) {
     blockers.push('Les règles de pesée (tolérance et bornes) doivent être renseignées pour le Sanda');
   }
+  if (discipline === 'SANDA') blockers.push(...sandaBlockers(config.sanda));
   return blockers;
 }

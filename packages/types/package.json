@@ -12,14 +12,17 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@wcp/shared": "workspace:*"
+    "@wcp/shared": "workspace:*",
+    "@wcp/rules-engine": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
