@@ -30,6 +30,8 @@ Rapport : [../rapports/phase-1.md](../rapports/phase-1.md).
 * Pesées : enregistrement, changement de catégorie, repesée autorisée.
 * Attribution des rôles par compétition et par aire depuis l'interface.
 
+Rapport : [../rapports/phase-2.md](../rapports/phase-2.md) — développée et testée, en attente de validation.
+
 ## Phase 3 — Sanda
 
 * Tableaux et tirage (graine conservée, rejouable).

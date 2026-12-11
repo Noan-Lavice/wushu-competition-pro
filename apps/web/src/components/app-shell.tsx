@@ -14,6 +14,7 @@ import { cn } from '@wcp/ui/utils';
 import {
   Archive,
   Award,
+  BookOpen,
   Building2,
   ChevronDown,
   FileClock,
@@ -46,6 +47,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   dashboard: LayoutDashboard,
   competitions: Trophy,
   athletes: Users,
+  rules: BookOpen,
   sanda: Swords,
   taolu: Wind,
   arenas: Building2,

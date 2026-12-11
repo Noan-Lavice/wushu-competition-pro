@@ -1,8 +1,10 @@
-# Premiers pas (phase 1)
+# Premiers pas
 
-Ce guide couvre ce qui est disponible en phase 1 : les comptes, les rôles,
-les journaux et le serveur. Les modules sportifs (compétitions, Sanda, Taolu,
-écrans) apparaissent grisés dans le menu avec la phase où ils arrivent.
+Ce guide couvre les comptes, les rôles, les journaux et le serveur. La
+préparation d'une compétition (règlement, catégories, inscriptions, pesées) est
+décrite dans [Préparer une compétition](preparer-une-competition.md). Les
+modules encore à venir (Sanda, Taolu, écrans) apparaissent grisés dans le menu
+avec la phase où ils arrivent.
 
 ## 1. Première connexion de l'administrateur
 
@@ -28,13 +30,17 @@ personnels donnent une traçabilité plus fine.
 
 ## 3. Attribuer un rôle
 
-Cliquez sur un compte → section **Rôles** → choisissez le rôle →
-**Attribuer**.
+Cliquez sur un compte → section **Rôles** :
 
-En phase 1, l'interface attribue les rôles **globalement** (toutes
-compétitions). L'attribution limitée à une compétition ou à une aire
-fonctionne déjà côté serveur et sera proposée dans l'interface en phase 2,
-avec la création des compétitions et des aires.
+1. **Portée** : globale (toutes les compétitions), une compétition, ou une aire ;
+2. **Rôle** : seuls les rôles autorisés pour cette portée sont proposés (un juge
+   ne s'attribue pas globalement, par exemple) ;
+3. pour une compétition ou une aire : choisissez la **compétition**, puis
+   l'**aire** ;
+4. **Attribuer**.
+
+Un rôle limité à une aire donne, au niveau de la compétition, uniquement la
+consultation.
 
 Vous ne pouvez attribuer que des rôles dont vous détenez vous-même les
 permissions sensibles : un organisateur ne peut pas créer d'administrateur.

@@ -1,5 +1,5 @@
 export const APP_NAME = 'Wushu Competition Pro';
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.2.0';
 
 /** Nom du cookie de session pour l'interface web. */
 export const SESSION_COOKIE_NAME = 'wcp_session';

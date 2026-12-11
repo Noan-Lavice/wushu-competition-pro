@@ -65,7 +65,7 @@ Pagination : paramètres `page` (défaut 1) et `pageSize` (défaut 50, max 200).
 | PATCH | `/users/:id` | `users.manage` | Nom, e-mail, activation (désactiver ferme ses sessions) |
 | POST | `/users/:id/reset-password` | `users.manage` | Nouveau mot de passe provisoire, sessions fermées |
 | POST | `/users/:id/unlock` | `users.manage` | Lève le verrouillage |
-| POST | `/users/:id/roles` | `roles.assign` | `{ roleId, competitionId?, arenaId? }` (règles anti-escalade) |
+| POST | `/users/:id/roles` | `roles.assign` | `{ roleCode, competitionId?, arenaId? }` (règles anti-escalade) |
 | DELETE | `/users/:id/roles/:grantId` | `roles.assign` | Retire une attribution |
 | GET | `/users/:id/sessions` | `sessions.manage` | Sessions du compte |
 | DELETE | `/users/:id/sessions` | `sessions.manage` | Ferme toutes ses sessions (sauf la session courante si c'est son propre compte) |

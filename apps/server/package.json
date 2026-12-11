@@ -1,6 +1,6 @@
 {
   "name": "@wcp/server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Serveur central local : API REST, temps réel Socket.IO, sessions, permissions, audit.",
   "type": "module",
@@ -19,6 +19,7 @@
     "@nestjs/platform-socket.io": "^12.6.3",
     "@nestjs/websockets": "^12.6.3",
     "@wcp/database": "workspace:*",
+    "@wcp/rules-engine": "workspace:*",
     "@wcp/shared": "workspace:*",
     "@wcp/types": "workspace:*",
     "@wcp/validation": "workspace:*",

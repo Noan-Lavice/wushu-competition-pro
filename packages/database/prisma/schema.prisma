@@ -689,6 +689,7 @@ model AgeCategory {
   weightCategories WeightCategory[]
   categories       Category[]
 
+  @@unique([competitionId, code])
   @@index([competitionId])
   @@index([ruleVersionId])
   @@map("age_categories")
@@ -718,6 +719,8 @@ model WeightCategory {
   plannedWeighIns   WeighIn[]    @relation("WeighInPlannedCategory")
   validatedWeighIns WeighIn[]    @relation("WeighInValidatedCategory")
 
+  /// Remplacé en SQL par un index NULLS NOT DISTINCT (catégorie d'âge facultative).
+  @@unique([competitionId, ageCategoryId, code])
   @@index([competitionId])
   @@index([ruleVersionId])
   @@map("weight_categories")
@@ -855,6 +858,7 @@ model Registration {
 
   @@unique([competitionId, athleteId, categoryId])
   @@index([competitionId, status])
+  @@index([competitionId, bibNumber])
   @@index([categoryId])
   @@index([athleteId])
   @@map("registrations")
