@@ -114,3 +114,17 @@
     @apply bg-background font-sans text-foreground;
   }
 }
+
+/* Impression (classements, résultats) : fond blanc, pas d'ombres, tableaux entiers. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .print-break-inside-avoid {
+    break-inside: avoid;
+  }
+}

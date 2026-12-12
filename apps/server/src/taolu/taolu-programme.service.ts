@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { drawStartOrder } from '@wcp/rules-engine';
 import { REALTIME_EVENTS } from '@wcp/shared';
-import type { PerformanceSummaryDto, TaoluArenaScheduleDto, TaoluCategoryDto, TaoluCategoryOverviewDto } from '@wcp/types';
+import type { PerformanceSummaryDto, TaoluArenaCurrentDto, TaoluArenaScheduleDto, TaoluCategoryDto, TaoluCategoryOverviewDto } from '@wcp/types';
 import type { ReorderPerformancesInput, SchedulePerformancesInput, StartOrderInput } from '@wcp/validation';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthContext } from '../auth/auth.types.js';
@@ -291,7 +291,7 @@ export class TaoluProgrammeService {
   }
 
   /** Passage courant d'une aire (en cours ou en notation), sinon le prochain à appeler. */
-  async current(competitionId: string, arenaId: string): Promise<{ currentPerformanceId: string | null; nextPerformanceId: string | null }> {
+  async current(competitionId: string, arenaId: string): Promise<TaoluArenaCurrentDto> {
     const arena = await this.prisma.db.arena.findFirst({ where: { id: arenaId, competitionId }, select: { id: true } });
     if (!arena) throw new NotFoundException('Aire introuvable');
     return currentPerformanceOfArena(this.prisma, arenaId);
@@ -312,12 +312,16 @@ export class TaoluProgrammeService {
 export async function currentPerformanceOfArena(
   prisma: PrismaService,
   arenaId: string,
-): Promise<{ currentPerformanceId: string | null; nextPerformanceId: string | null }> {
+): Promise<TaoluArenaCurrentDto> {
   const rows = await prisma.db.taoluPerformance.findMany({
     where: { arenaId, status: { in: ['IN_PROGRESS', 'SCORING', 'CALLED', 'SCHEDULED'] } },
     select: { id: true, status: true },
     orderBy: PERFORMANCE_ORDER,
   });
   const { current, next } = currentOfTaoluArena(rows);
-  return { currentPerformanceId: current?.id ?? null, nextPerformanceId: next?.id ?? null };
+  return {
+    currentPerformanceId: current?.id ?? null,
+    nextPerformanceId: next?.id ?? null,
+    nextPerformanceStatus: next ? (next.status as 'SCHEDULED' | 'CALLED') : null,
+  };
 }

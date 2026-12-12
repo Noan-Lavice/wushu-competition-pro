@@ -219,7 +219,7 @@ export default function RulesPage() {
       ) : data?.length ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {data.map((set) => (
-            <Card key={set.id}>
+            <Card key={set.id} data-testid={`rule-set-${set.code}`}>
               <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                 <div>
                   <CardTitle className="flex items-center gap-2">

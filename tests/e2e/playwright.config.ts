@@ -38,6 +38,10 @@ export default defineConfig({
       SERVER_HOST: '127.0.0.1',
       SERVER_PORT: String(PORT),
       CORS_ORIGINS: '',
+      // Tous les « appareils » simulés partagent l'adresse 127.0.0.1 : la limite
+      // de connexions par minute (30 par défaut) est relevée pour la suite complète.
+      // La limite elle-même est couverte par les tests d'intégration du serveur.
+      LOGIN_RATE_LIMIT_PER_MINUTE: '300',
     },
   },
 });

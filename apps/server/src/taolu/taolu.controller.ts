@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { Body, ConflictException, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { PERMISSIONS } from '@wcp/shared';
-import type { PerformanceStateDto, PerformanceSummaryDto, TaoluArenaScheduleDto, TaoluCategoryDto, TaoluCategoryOverviewDto } from '@wcp/types';
+import type { PerformanceStateDto, PerformanceSummaryDto, TaoluArenaCurrentDto, TaoluArenaScheduleDto, TaoluCategoryDto, TaoluCategoryOverviewDto, TaoluRulesDto } from '@wcp/types';
 import {
   type HeadDeductionInput,
   headDeductionSchema,
@@ -29,6 +29,8 @@ import { competitionContext } from '../common/competition-access.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { PerformanceLiveService } from './performance-live.service.js';
+import { competitionTaoluRules } from './taolu-common.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { TaoluProgrammeService } from './taolu-programme.service.js';
 
 const uuid = new ParseUUIDPipe();
@@ -56,7 +58,21 @@ export class TaoluController {
   constructor(
     private readonly programme: TaoluProgrammeService,
     private readonly live: PerformanceLiveService,
+    private readonly prisma: PrismaService,
   ) {}
+
+  /** Règles de notation Taolu de la compétition (null si elles manquent encore). */
+  @Get('taolu/rules')
+  @RequirePermissions(PERMISSIONS.TAOLU_READ, inCompetition)
+  async rules(@Param('competitionId', uuid) competitionId: string): Promise<TaoluRulesDto> {
+    try {
+      const { ruleVersionId, rules } = await competitionTaoluRules(this.prisma, competitionId);
+      return { ruleVersionId, rules, problem: null };
+    } catch (error) {
+      if (error instanceof ConflictException) return { ruleVersionId: null, rules: null, problem: error.message };
+      throw error;
+    }
+  }
 
   // --- Catégories et ordre de passage ----------------------------------------
 
@@ -142,7 +158,7 @@ export class TaoluController {
   current(
     @Param('competitionId', uuid) competitionId: string,
     @Param('arenaId', uuid) arenaId: string,
-  ): Promise<{ currentPerformanceId: string | null; nextPerformanceId: string | null }> {
+  ): Promise<TaoluArenaCurrentDto> {
     return this.programme.current(competitionId, arenaId);
   }
 

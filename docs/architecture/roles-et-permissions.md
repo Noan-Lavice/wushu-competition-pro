@@ -63,7 +63,7 @@ Pilote le déroulement sportif : aires, tableaux, combats, passages et résultat
 Gère les rencontres et les passages de son aire.
 
 * Portées possibles : aire, compétition
-* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `matches.manage`, `matches.timer.control`, `taolu.manage`
+* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `matches.manage`, `matches.timer.control`, `taolu.manage`, `taolu.performance.control`
 
 ### Responsable de pesée (`WEIGHIN_OFFICER`)
 
@@ -74,10 +74,10 @@ Enregistre les pesées officielles Sanda.
 
 ### Arbitre central (`CENTRAL_REFEREE`)
 
-Valide les événements relevant de son rôle pendant les combats Sanda.
+Valide les événements des combats Sanda ; juge-arbitre en Taolu (déductions, contrôle des notes).
 
 * Portées possibles : aire, compétition
-* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `matches.events.record`, `matches.events.validate`
+* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `matches.events.record`, `matches.events.validate`, `taolu.deductions.record`, `taolu.scores.review`
 
 ### Juge Taolu (`TAOLU_JUDGE`)
 
@@ -95,10 +95,10 @@ Saisit ses décisions, uniquement sur les combats de son affectation.
 
 ### Secrétaire de table (`TABLE_SECRETARY`)
 
-Tient le chronomètre et la feuille de match de son aire.
+Tient le chronomètre et la feuille de match, ou conduit les passages Taolu, sur son aire.
 
 * Portées possibles : aire, compétition
-* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `matches.timer.control`, `matches.events.record`
+* Permissions : `competitions.read`, `arenas.read`, `brackets.read`, `matches.read`, `taolu.read`, `results.read`, `rules.read`, `display.read`, `matches.timer.control`, `matches.events.record`, `taolu.performance.control`, `taolu.deductions.record`
 
 ### Responsable des résultats (`RESULTS_MANAGER`)
 
@@ -173,6 +173,9 @@ détient lui-même.
 | `taolu.manage` | taolu | Gérer les passages |  |
 | `taolu.scores.submit` | taolu | Saisir une note |  |
 | `taolu.scores.validate` | taolu | Valider les notes | oui |
+| `taolu.performance.control` | taolu | Conduire les passages |  |
+| `taolu.deductions.record` | taolu | Saisir les déductions du juge-arbitre |  |
+| `taolu.scores.review` | taolu | Contrôler les notes des juges | oui |
 | `results.read` | results | Consulter les résultats |  |
 | `results.publish` | results | Publier les résultats | oui |
 | `rankings.compute` | results | Calculer les classements |  |
@@ -186,9 +189,10 @@ détient lui-même.
 | `data.export` | data | Exporter les données | oui |
 
 Les permissions des modules compétitions, athlètes, clubs, inscriptions,
-catégories, pesées, aires et règlements sont utilisées depuis la phase 2. Celles
-des modules Sanda, Taolu, résultats, affichage et données sont **déjà définies et
-attribuées** aux rôles ; leurs écrans et routes arrivent dans les phases 3 à 7.
+catégories, pesées, aires et règlements sont utilisées depuis la phase 2, celles
+du module Sanda depuis la phase 3, celles des modules Taolu et résultats depuis
+la phase 4. Celles des modules affichage et données sont **déjà définies et
+attribuées** aux rôles ; leurs écrans et routes arrivent dans les phases 6 et 7.
 
 ### Précisions apportées par la phase 2
 
@@ -250,6 +254,29 @@ juge ne peut saisir que s'il occupe un siège dans le jury **recopié au début
 du combat**. Chacun peut annuler sa propre saisie tant qu'elle n'a pas été
 traitée par l'arbitre.
 
+### Précisions apportées par la phase 4 (Taolu et résultats)
+
+Comme en Sanda, chaque action d'un passage est contrôlée **sur l'aire du
+passage**.
+
+| Action | Permission | Rôles qui l'ont par défaut |
+|---|---|---|
+| Voir les passages, la fiche d'un passage, le programme | `taolu.read` | tous les rôles qui consultent la compétition |
+| Établir l'ordre de passage, placer les passages au programme, changer leur ordre | `taolu.manage` | responsable d'aire, directeur, organisateur |
+| Appeler, commencer, terminer un passage ; déclarer un non-partant ; annuler un départ | `taolu.performance.control` | secrétaire de table, responsable d'aire |
+| Saisir une note (sur son seul siège) | `taolu.scores.submit` + siège dans le jury du passage | juge Taolu |
+| Appliquer ou annuler une déduction du juge-arbitre | `taolu.deductions.record` | arbitre central (juge-arbitre), secrétaire de table |
+| Renvoyer la note d'un juge pour une nouvelle saisie | `taolu.scores.review` | arbitre central (juge-arbitre) |
+| Valider la note d'un passage, la rouvrir pour correction | `taolu.scores.validate` | directeur de compétition, organisateur |
+| Publier la note d'un passage, publier un classement | `results.publish` | responsable des résultats, directeur, organisateur |
+| Consulter les résultats et classements | `results.read` | tous les rôles qui consultent la compétition |
+| Composer le jury d'une aire (groupe de juges et siège) | `arenas.manage` | directeur, organisateur |
+
+Un juge ne voit que sa propre note tant que le passage n'est pas noté : les
+notes des autres juges et le calcul lui sont cachés par le serveur. Le
+juge-arbitre du jury d'une aire est placé avec la fonction « Juge-arbitre
+Taolu » ; le compte doit avoir le rôle « Arbitre central ».
+
 ## Points à valider avec l'organisation
 
 * La répartition exacte des droits entre « Arbitre central », « Juge Sanda » et
@@ -258,4 +285,9 @@ traitée par l'arbitre.
   convient pas.
 * Le rôle « Responsable des résultats » peut publier les résultats
   (`results.publish`). Selon votre règlement, cette publication peut exiger une
-  double validation : à confirmer avant la phase 4.
+  double validation : toujours à confirmer. En phase 4, la note d'un passage
+  doit d'abord être validée par la direction de compétition avant d'être
+  publiée.
+* La table peut saisir les déductions du juge-arbitre (sur son indication).
+  Si seul le juge-arbitre doit pouvoir le faire, retirez
+  `taolu.deductions.record` du rôle « Secrétaire de table ».

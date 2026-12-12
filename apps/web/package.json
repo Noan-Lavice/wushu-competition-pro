@@ -1,6 +1,6 @@
 {
   "name": "@wcp/web",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Interface principale de gestion (Next.js) — servie par le serveur local en production.",
   "type": "module",

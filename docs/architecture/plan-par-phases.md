@@ -4,7 +4,7 @@ Chaque phase se termine par un rapport (ce qui est fait, ce qui fonctionne,
 tests, problèmes, reste à faire) et **attend la validation de l'organisation
 avant la suivante**.
 
-## Phase 1 — Fondations ✅ (livrée, en attente de validation)
+## Phase 1 — Fondations ✅ (fusionnée, PR #1)
 
 * Monorepo, outillage, conventions.
 * Schéma PostgreSQL complet (44 tables), migrations, règles d'intégrité.
@@ -41,7 +41,7 @@ Rapport : [../rapports/phase-2.md](../rapports/phase-2.md) — fusionnée (PR #2
 * Calcul du vainqueur selon la version de règlement de la compétition.
 * Résultats, corrections tracées, publication.
 
-Rapport : [../rapports/phase-3.md](../rapports/phase-3.md) — développée et testée, en attente de validation.
+Rapport : [../rapports/phase-3.md](../rapports/phase-3.md) — fusionnée (PR #3).
 Conception : [module-sanda.md](module-sanda.md).
 
 ## Phase 4 — Taolu
@@ -51,6 +51,9 @@ Conception : [module-sanda.md](module-sanda.md).
 * Calcul de la note finale selon le règlement (méthode et arrondis
   paramétrés), détail du calcul conservé.
 * Classements, égalités, publication.
+
+Rapport : [../rapports/phase-4.md](../rapports/phase-4.md) — développée et testée, en attente de validation.
+Conception : [module-taolu.md](module-taolu.md).
 
 ## Phase 5 — Application mobile
 

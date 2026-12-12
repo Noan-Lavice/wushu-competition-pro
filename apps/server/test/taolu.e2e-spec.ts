@@ -196,12 +196,16 @@ describe('Module Taolu', () => {
 
     // Un juge ne conduit pas le passage.
     expect((await control(users.b1.agent, p1, { action: 'START' })).status).toBe(403);
+    const currentUrl = url(`/arenas/${arenaId}/current-performance`);
+    expect((await users.b1.agent.get(currentUrl).expect(200)).body).toEqual({ currentPerformanceId: null, nextPerformanceId: p1, nextPerformanceStatus: 'SCHEDULED' });
     await control(users.table.agent, p1, { action: 'CALL' }).expect(201);
+    expect((await users.b1.agent.get(currentUrl).expect(200)).body.nextPerformanceStatus).toBe('CALLED');
     const started = await control(users.table.agent, p1, { action: 'START' });
     expect(started.status, JSON.stringify(started.body)).toBe(201);
     expect(started.body.performance.status).toBe('IN_PROGRESS');
     expect(started.body.officials.judges).toHaveLength(5);
     expect((await state(users.table.agent, p2)).startBlockers).toContain('Le passage n° 1 de T_A18_CQ est en cours sur cette aire');
+    expect((await users.b1.agent.get(currentUrl).expect(200)).body).toEqual({ currentPerformanceId: p1, nextPerformanceId: p2, nextPerformanceStatus: 'SCHEDULED' });
   });
 
   it('reçoit les notes simultanées des juges, sans doublon, et les cache aux autres juges', async () => {

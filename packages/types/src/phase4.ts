@@ -116,6 +116,13 @@ export interface PerformanceStateDto {
   startBlockers: string[];
 }
 
+/** Règles de notation Taolu de la compétition, ou la raison de leur absence. */
+export interface TaoluRulesDto {
+  ruleVersionId: string | null;
+  rules: TaoluRules | null;
+  problem: string | null;
+}
+
 export interface StartOrderDto {
   method: StartOrderMethod;
   seed: string | null;
@@ -157,6 +164,16 @@ export interface TaoluArenaScheduleDto {
   performances: PerformanceSummaryDto[];
 }
 
+/** Passage courant d'une aire, pour les pupitres. */
+export interface TaoluArenaCurrentDto {
+  /** Passage en cours ou en notation. */
+  currentPerformanceId: string | null;
+  /** Prochain passage (appelé, sinon programmé). */
+  nextPerformanceId: string | null;
+  /** « CALLED » quand la table a appelé le prochain passage. */
+  nextPerformanceStatus: 'SCHEDULED' | 'CALLED' | null;
+}
+
 export interface CategoryRankingRowDto {
   registrationId: string;
   athleteName: string;
@@ -193,6 +210,8 @@ export interface CategoryRankingDto {
   blockers: string[];
   /** Égalités à trancher par la direction de compétition. */
   unresolved: { registrationId: string; athleteName: string }[][];
+  /** Taolu : nombre de décimales de la note finale (affichage) ; null en Sanda. */
+  scoreDecimals: number | null;
   published: PublishedRankingDto | null;
   /** Le classement calculé a changé depuis la dernière publication. */
   outdated: boolean;

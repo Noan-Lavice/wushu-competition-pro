@@ -17,6 +17,8 @@ interface Computed {
   rows: CategoryRankingRowDto[];
   blockers: string[];
   unresolved: { registrationId: string; athleteName: string }[][];
+  /** Décimales de la note finale (Taolu) pour l'affichage. */
+  scoreDecimals?: number | null;
 }
 
 const REGISTRATION_SELECT = {
@@ -71,6 +73,7 @@ export class RankingsService {
       rows: computed.rows,
       blockers: computed.blockers,
       unresolved: computed.unresolved,
+      scoreDecimals: computed.scoreDecimals ?? null,
       published,
       outdated: published !== null && !sameRows(published.rows, computed.rows),
     };
@@ -278,7 +281,7 @@ export class RankingsService {
       group.map((id) => ({ registrationId: id, athleteName: athleteName(byRegistration.get(id)!.registration.athlete) })),
     );
     for (const group of unresolved) blockers.push(`Égalité à trancher : ${group.map((g) => g.athleteName).join(', ')}`);
-    return { rows, blockers, unresolved };
+    return { rows, blockers, unresolved, scoreDecimals: rules.final.rounding.decimals };
   }
 
   private async computeSanda(competitionId: string, categoryId: string, decisions: readonly (readonly string[])[]): Promise<Computed> {

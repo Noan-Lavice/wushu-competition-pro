@@ -71,15 +71,20 @@
 
 | Table | Rôle |
 |---|---|
-| `taolu_performances` | Passages (ordre, phase, note finale et détail du calcul) |
-| `judge_scores`, `score_components` | Notes de chaque juge et leurs composantes |
-| `deductions` | Déductions appliquées |
+| `taolu_performances` | Passages : ordre dans la catégorie, place au programme de l'aire (`sequence`), statut, motif (non partant, départ annulé), jury recopié au début du passage (`officials`), version de règlement utilisée, note finale et détail du calcul |
+| `judge_scores`, `score_components` | Notes de chaque juge (groupe, siège, auteur, `client_event_id` unique) et leurs composantes ; une note remplacée ou renvoyée au juge reste dans l'historique avec le motif du renvoi |
+| `deductions` | Déductions du juge-arbitre ; une déduction annulée reste visible (`cancelled_at`, `cancelled_by_id`) |
+
+Depuis la phase 4, `categories` conserve aussi la méthode de l'ordre de
+passage (tirage au sort, dossards, saisie), sa graine de tirage, sa date et
+son auteur ; `arena_assignments` reçoit le groupe de juges (`panel_group`) ;
+`rankings` reçoit l'auteur de la publication.
 
 ### Résultats — phases 3 et 4
 
 | Table | Rôle |
 |---|---|
-| `rankings` | Classements calculés, versionnés, publiés ou non |
+| `rankings` | Classements publiés, une version par publication (ajout seul) : rang, médaille, note ou résultat de chaque athlète |
 | `result_revisions` | Historique de chaque correction d'un résultat (ajout seul) |
 
 ### Appareils, synchronisation, sauvegardes, affichage — phases 5 à 7
@@ -139,6 +144,20 @@ ci-dessus et les règles du module Sanda (tests : `apps/server/test/sanda.e2e-sp
 | Un combat ne mène pas à lui-même ; siège et numéro de round positifs | contraintes `CHECK` |
 | Une compétition archivée est en lecture seule, y compris ses tableaux, combats, rounds, événements et journal du chronomètre | déclencheurs `*_archived_readonly` et `wcp_protect_archived_via_parent` |
 
+La migration `20261212220000_phase4_taolu` ajoute les colonnes ci-dessus et les
+règles du module Taolu (tests : `apps/server/test/taolu.e2e-spec.ts`) :
+
+| Règle | Mécanisme |
+|---|---|
+| Un siège n'est occupé qu'une fois par fonction et par groupe de juges sur une aire | index unique partiel `arena_assignments_seat_key` (redéfini) |
+| Une seule note en vigueur par siège et par passage | index unique partiel `judge_scores_active_seat_key` |
+| Une note de juge ne se supprime pas et ne se réécrit pas : seul son statut change, et une note remplacée ou refusée ne change plus | déclencheur `wcp_protect_judge_score` |
+| Les composantes d'une note ne se modifient pas | déclencheur « ajout seul » |
+| Une déduction ne se supprime pas ; elle s'annule une seule fois | déclencheur `wcp_protect_deduction` |
+| Un classement publié ne se modifie pas : chaque publication ajoute une version | déclencheur « ajout seul » `rankings_append_only` |
+| Note, déduction, siège et place au programme positifs | contraintes `CHECK` |
+| Une compétition archivée est en lecture seule, y compris ses passages, notes, déductions et classements | déclencheurs `*_archived_readonly` |
+
 Le serveur applique en plus des règles métier qui dépendent du règlement
 (âge, sexe, poids) : elles sont décrites dans le
 [guide de préparation d'une compétition](../user-guides/preparer-une-competition.md).
@@ -152,6 +171,8 @@ Le serveur applique en plus des règles métier qui dépendent du règlement
   à la main, sans changement de tables).
 * `20261211180000_phase3_sanda` : colonnes et table du module Sanda (générées
   par Prisma) et règles de la phase 3 ci-dessus (SQL écrit à la main).
+* `20261212220000_phase4_taolu` : colonnes du module Taolu (générées par
+  Prisma) et règles de la phase 4 ci-dessus (SQL écrit à la main).
 
 Commandes :
 

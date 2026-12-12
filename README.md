@@ -5,13 +5,15 @@ Logiciel de gestion, d'arbitrage et de notation des compétitions de Wushu
 de la salle : aucun cloud, aucune connexion Internet nécessaire pendant
 l'événement. Toutes les données restent sur le PC de l'organisateur.
 
-> **État : phases 1 à 3 sur 7.** Phases 1 (fondations) et 2 (compétitions,
+> **État : phases 1 à 4 sur 7.** Phases 1 (fondations), 2 (compétitions,
 > règlements, clubs, athlètes, catégories, inscriptions, import CSV / Excel,
-> pesées) fusionnées. Phase 3 (Sanda : règles de combat, tableaux et tirage,
-> programme des aires, jury, chronomètre officiel, feuille de combat, pupitre
-> des juges, résultats) développée et testée, en attente de validation. Taolu,
-> écrans publics et application mobile arrivent dans les phases suivantes :
-> voir le [plan](docs/architecture/plan-par-phases.md).
+> pesées) et 3 (Sanda : tableaux, chronomètre, feuille de combat, pupitre des
+> juges) fusionnées. Phase 4 (Taolu : règles de notation, ordre de passage,
+> programme, jury par groupe, pupitre de notation, déductions, validation,
+> classements publiés par version, médailles par club, impression) développée
+> et testée, en attente de validation. Application mobile, écrans publics et
+> mise en production arrivent dans les phases suivantes : voir le
+> [plan](docs/architecture/plan-par-phases.md).
 
 ## Démarrage rapide
 
@@ -71,13 +73,16 @@ l'utilisateur PostgreSQL doit avoir le droit
 * [Installation Windows](docs/installation/installation-windows.md)
 * [Réseau local](docs/network/reseau-local.md)
 * [Module Sanda (conception)](docs/architecture/module-sanda.md)
-* [API phase 1](docs/api/api-phase-1.md), [API phase 2](docs/api/api-phase-2.md), [API phase 3](docs/api/api-phase-3.md)
+* [Module Taolu (conception)](docs/architecture/module-taolu.md)
+* [API phase 1](docs/api/api-phase-1.md), [API phase 2](docs/api/api-phase-2.md), [API phase 3](docs/api/api-phase-3.md), [API phase 4](docs/api/api-phase-4.md)
 * [Premiers pas](docs/user-guides/premiers-pas.md)
 * [Préparer une compétition](docs/user-guides/preparer-une-competition.md)
 * [Utiliser le module Sanda](docs/user-guides/utiliser-le-module-sanda.md)
+* [Utiliser le module Taolu et les résultats](docs/user-guides/utiliser-le-module-taolu.md)
 * [Rapport de la phase 1](docs/rapports/phase-1.md)
 * [Rapport de la phase 2](docs/rapports/phase-2.md)
 * [Rapport de la phase 3](docs/rapports/phase-3.md)
+* [Rapport de la phase 4](docs/rapports/phase-4.md)
 
 ## Règlements sportifs
 
