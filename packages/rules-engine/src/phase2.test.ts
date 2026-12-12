@@ -46,12 +46,15 @@ describe('configuration de règlement', () => {
       ageCalculationMode: 'EXACT_DATE',
       pendingValidation: [{ key: 'age', question: "Date de référence de l'âge ?" }],
     });
-    expect(validationBlockers('TAOLU', config)).toEqual(["Point à valider : Date de référence de l'âge ?"]);
+    expect(validationBlockers('TAOLU', config)).toEqual([
+      "Point à valider : Date de référence de l'âge ?",
+      'Les règles de notation Taolu (jury, notes, calcul) doivent être renseignées',
+    ]);
   });
 
   it('exige les règles de pesée pour le Sanda, pas pour le Taolu', () => {
     const config = ruleVersionConfigSchema.parse({ ageCalculationMode: 'EXACT_DATE' });
-    expect(validationBlockers('TAOLU', config)).toEqual([]);
+    expect(validationBlockers('TAOLU', config)).not.toContain('Les règles de pesée (tolérance et bornes) doivent être renseignées pour le Sanda');
     expect(validationBlockers('SANDA', config)).toContain('Les règles de pesée (tolérance et bornes) doivent être renseignées pour le Sanda');
   });
 });

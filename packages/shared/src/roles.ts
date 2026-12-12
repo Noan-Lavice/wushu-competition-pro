@@ -134,7 +134,7 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = Object.freeze([
     label: 'Responsable d’aire',
     description: 'Gère les rencontres et les passages de son aire.',
     allowedScopes: ['ARENA', 'COMPETITION'],
-    permissions: [...READ_COMPETITION, P.MATCHES_MANAGE, P.MATCHES_TIMER_CONTROL, P.TAOLU_MANAGE],
+    permissions: [...READ_COMPETITION, P.MATCHES_MANAGE, P.MATCHES_TIMER_CONTROL, P.TAOLU_MANAGE, P.TAOLU_PERFORMANCE_CONTROL],
   },
   {
     code: 'WEIGHIN_OFFICER',
@@ -153,12 +153,14 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = Object.freeze([
   {
     code: 'CENTRAL_REFEREE',
     label: 'Arbitre central',
-    description: 'Valide les événements relevant de son rôle pendant les combats Sanda.',
+    description: 'Valide les événements des combats Sanda ; juge-arbitre en Taolu (déductions, contrôle des notes).',
     allowedScopes: ['ARENA', 'COMPETITION'],
     permissions: [
       ...READ_COMPETITION,
       P.MATCHES_EVENTS_RECORD,
       P.MATCHES_EVENTS_VALIDATE,
+      P.TAOLU_DEDUCTIONS_RECORD,
+      P.TAOLU_SCORES_REVIEW,
     ],
   },
   {
@@ -178,9 +180,15 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = Object.freeze([
   {
     code: 'TABLE_SECRETARY',
     label: 'Secrétaire de table',
-    description: 'Tient le chronomètre et la feuille de match de son aire.',
+    description: 'Tient le chronomètre et la feuille de match, ou conduit les passages Taolu, sur son aire.',
     allowedScopes: ['ARENA', 'COMPETITION'],
-    permissions: [...READ_COMPETITION, P.MATCHES_TIMER_CONTROL, P.MATCHES_EVENTS_RECORD],
+    permissions: [
+      ...READ_COMPETITION,
+      P.MATCHES_TIMER_CONTROL,
+      P.MATCHES_EVENTS_RECORD,
+      P.TAOLU_PERFORMANCE_CONTROL,
+      P.TAOLU_DEDUCTIONS_RECORD,
+    ],
   },
   {
     code: 'RESULTS_MANAGER',

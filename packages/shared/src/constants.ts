@@ -35,6 +35,17 @@ export const REALTIME_EVENTS = {
   ARENA_CHANGED: 'arena:changed',
   /** Serveur → client : des combats ou tableaux de la compétition ont changé. */
   MATCHES_CHANGED: 'matches:changed',
+  /** Client → serveur : suivre un passage Taolu (droits vérifiés), puis en quitter le suivi. */
+  PERFORMANCE_JOIN: 'performance:join',
+  PERFORMANCE_LEAVE: 'performance:leave',
+  /**
+   * Serveur → client : un passage a changé. Le message ne contient pas les notes :
+   * chaque appareil relit le passage, et le serveur ne lui renvoie que ce qu'il a
+   * le droit de voir (un juge ne voit pas les notes des autres juges avant la fin).
+   */
+  PERFORMANCE_CHANGED: 'performance:changed',
+  /** Serveur → client : des passages, ordres de passage ou classements de la compétition ont changé. */
+  PERFORMANCES_CHANGED: 'performances:changed',
 } as const;
 
 export const PASSWORD_MIN_LENGTH = 10;
@@ -86,6 +97,7 @@ export const OFFICIAL_FUNCTION_LABELS = {
   CENTRAL_REFEREE: 'Arbitre central',
   SANDA_JUDGE: 'Juge de côté',
   TAOLU_JUDGE: 'Juge Taolu',
+  TAOLU_HEAD_JUDGE: 'Juge-arbitre Taolu',
   TABLE_SECRETARY: 'Secrétaire de table',
   TIMEKEEPER: 'Chronométreur',
   OTHER: 'Autre',

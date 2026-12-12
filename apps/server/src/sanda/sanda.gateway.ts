@@ -1,5 +1,5 @@
 import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway } from '@nestjs/websockets';
-import { hasPermission, PERMISSIONS, REALTIME_EVENTS, REALTIME_NAMESPACE } from '@wcp/shared';
+import { hasPermission, type PermissionCode, PERMISSIONS, REALTIME_EVENTS, REALTIME_NAMESPACE } from '@wcp/shared';
 import type { Socket } from 'socket.io';
 import { GrantsService } from '../auth/grants.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -14,9 +14,10 @@ function idOf(body: unknown, key: string): string | null {
 }
 
 /**
- * Abonnements temps réel du module Sanda. La connexion est déjà authentifiée
- * par le canal commun (RealtimeGateway) ; ici on vérifie, à chaque demande,
- * que le compte peut consulter le combat, l'aire ou la compétition.
+ * Abonnements temps réel des combats, des aires et des compétitions (Sanda et
+ * Taolu). La connexion est déjà authentifiée par le canal commun
+ * (RealtimeGateway) ; ici on vérifie, à chaque demande, que le compte peut
+ * consulter le combat, l'aire ou la compétition.
  */
 @WebSocketGateway({ namespace: REALTIME_NAMESPACE })
 export class SandaGateway {
@@ -25,11 +26,15 @@ export class SandaGateway {
     private readonly grants: GrantsService,
   ) {}
 
-  private async allowed(socket: Socket, context: { competitionId: string; arenaId?: string | null }): Promise<boolean> {
+  private async allowed(
+    socket: Socket,
+    context: { competitionId: string; arenaId?: string | null },
+    permissions: PermissionCode[] = [PERMISSIONS.MATCHES_READ, PERMISSIONS.TAOLU_READ],
+  ): Promise<boolean> {
     const userId = (socket.data as { userId?: string }).userId;
     if (!userId) return false;
     const grants = await this.grants.forUser(userId);
-    return hasPermission(grants, PERMISSIONS.MATCHES_READ, context);
+    return permissions.some((permission) => hasPermission(grants, permission, context));
   }
 
   @SubscribeMessage(REALTIME_EVENTS.MATCH_JOIN)
@@ -37,7 +42,7 @@ export class SandaGateway {
     const matchId = idOf(body, 'matchId');
     if (!matchId) return { ok: false, error: 'Combat invalide' };
     const match = await this.prisma.db.match.findUnique({ where: { id: matchId }, select: { competitionId: true, arenaId: true } });
-    if (!match || !(await this.allowed(socket, match))) return { ok: false, error: 'Accès refusé' };
+    if (!match || !(await this.allowed(socket, match, [PERMISSIONS.MATCHES_READ]))) return { ok: false, error: 'Accès refusé' };
     await socket.join(`match:${matchId}`);
     return { ok: true };
   }

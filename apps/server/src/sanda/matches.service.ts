@@ -9,6 +9,7 @@ import { assertCompetitionEditable } from '../common/competition-access.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
+import { currentPerformanceOfArena } from '../taolu/taolu-programme.service.js';
 import { MATCH_INCLUDE, matchSummary, NOT_STARTED } from './sanda-common.js';
 
 const ORDER: Prisma.MatchOrderByWithRelationInput[] = [{ sequence: 'asc' }, { number: 'asc' }];
@@ -154,8 +155,9 @@ export class MatchesService {
           competitionName: row.arena.competition.name,
           functions: [],
           currentMatchId: null,
+          currentPerformanceId: null,
         } satisfies MyArenaDto);
-      entry.functions.push({ function: row.function, seatNumber: row.seatNumber });
+      entry.functions.push({ function: row.function, seatNumber: row.seatNumber, panelGroup: row.panelGroup });
       byArena.set(row.arenaId, entry);
     }
     for (const entry of byArena.values()) {
@@ -165,6 +167,8 @@ export class MatchesService {
         orderBy: ORDER,
       });
       entry.currentMatchId = currentOfArena(matches)?.id ?? null;
+      const taolu = await currentPerformanceOfArena(this.prisma, entry.arenaId);
+      entry.currentPerformanceId = taolu.currentPerformanceId ?? taolu.nextPerformanceId;
     }
     return [...byArena.values()];
   }

@@ -13,6 +13,47 @@ export const TEST_TAOLU_CONFIG = {
     { code: 'A12', name: 'Test 10-12 ans', minAge: 10, maxAge: 12 },
     { code: 'A18', name: 'Test 13-17 ans', minAge: 13, maxAge: 17 },
   ],
+  /** Règles de notation de TEST (phase 4) : deux groupes, A par déductions, B par note. */
+  taolu: {
+    panels: [
+      {
+        code: 'A',
+        label: 'Groupe A (test)',
+        judgesCount: 2,
+        entry: 'DEDUCTIONS',
+        minScore: '0',
+        maxScore: '5',
+        step: '0.1',
+        deductionTypes: [
+          { code: 'D1', label: 'Erreur (test)', value: '0.1' },
+          { code: 'D2', label: 'Erreur grave (test)', value: '0.3' },
+        ],
+        aggregation: 'AVERAGE',
+        dropHighest: 0,
+        dropLowest: 0,
+        rounding: { decimals: 2, mode: 'HALF_UP' },
+        weight: '1',
+      },
+      {
+        code: 'B',
+        label: 'Groupe B (test)',
+        judgesCount: 3,
+        entry: 'SCORE',
+        minScore: '0',
+        maxScore: '5',
+        step: '0.01',
+        aggregation: 'AVERAGE',
+        dropHighest: 1,
+        dropLowest: 1,
+        rounding: { decimals: 2, mode: 'TRUNCATE' },
+        weight: '1',
+      },
+    ],
+    headJudge: { required: true },
+    headDeductionTypes: [{ code: 'TEMPS', label: 'Temps (test)', value: '0.1' }],
+    final: { rounding: { decimals: 2, mode: 'HALF_UP' }, minimum: '0' },
+    ranking: { tieBreakers: [{ type: 'PANEL_HIGHER', panelCode: 'B' }], unresolvedTie: 'DECISION' },
+  },
 };
 
 export const TEST_SANDA_CONFIG = {

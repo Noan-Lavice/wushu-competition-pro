@@ -9,5 +9,6 @@ import { SandaGateway } from './sanda.gateway.js';
 @Module({
   controllers: [SandaController, MyArenasController],
   providers: [BracketsService, MatchesService, OfficialsService, MatchLiveService, SandaGateway],
+  exports: [BracketsService],
 })
 export class SandaModule {}

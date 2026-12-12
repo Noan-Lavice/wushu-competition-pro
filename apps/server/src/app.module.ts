@@ -15,6 +15,8 @@ import { RegistrationsModule } from './registrations/registrations.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { RulesModule } from './rules/rules.module.js';
 import { SandaModule } from './sanda/sanda.module.js';
+import { TaoluModule } from './taolu/taolu.module.js';
+import { RankingsModule } from './rankings/rankings.module.js';
 import { SystemModule } from './system/system.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -41,6 +43,8 @@ export class AppModule {
         CategoriesModule,
         RegistrationsModule,
         SandaModule,
+        TaoluModule,
+        RankingsModule,
       ],
     };
   }
