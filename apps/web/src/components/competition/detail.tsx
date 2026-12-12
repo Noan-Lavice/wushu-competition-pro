@@ -24,8 +24,10 @@ import { CategoriesTab } from './categories-tab';
 import { CompetitionFormDialog, DuplicateCompetitionDialog } from './competition-form';
 import { RegistrationsTab } from './registrations-tab';
 import { WeighInsTab } from './weigh-ins-tab';
+import { BracketsTab } from '@/components/sanda/brackets-tab';
+import { ScheduleTab } from '@/components/sanda/schedule-tab';
 
-type TabValue = 'general' | 'aires' | 'categories' | 'inscriptions' | 'pesees';
+type TabValue = 'general' | 'aires' | 'categories' | 'inscriptions' | 'pesees' | 'tableaux' | 'programme';
 
 /** Une compétition terminée ou archivée n'est plus modifiable. */
 export function isLocked(competition: CompetitionDto): boolean {
@@ -218,6 +220,8 @@ export function CompetitionDetail({ id, initialTab }: { id: string; initialTab: 
   items.push({ value: 'categories', label: 'Catégories' });
   if (can(PERMISSIONS.REGISTRATIONS_READ, ctx)) items.push({ value: 'inscriptions', label: 'Inscriptions' });
   if (competition.disciplines.includes('SANDA') && can(PERMISSIONS.WEIGHINS_READ, ctx)) items.push({ value: 'pesees', label: 'Pesées' });
+  if (competition.disciplines.includes('SANDA') && can(PERMISSIONS.BRACKETS_READ, ctx)) items.push({ value: 'tableaux', label: 'Tableaux' });
+  if (competition.disciplines.includes('SANDA') && can(PERMISSIONS.MATCHES_READ, ctx)) items.push({ value: 'programme', label: 'Programme' });
   const current = items.some((i) => i.value === tab) ? tab : 'general';
 
   return (
@@ -241,6 +245,8 @@ export function CompetitionDetail({ id, initialTab }: { id: string; initialTab: 
       {current === 'categories' ? <CategoriesTab competition={competition} /> : null}
       {current === 'inscriptions' ? <RegistrationsTab competition={competition} /> : null}
       {current === 'pesees' ? <WeighInsTab competition={competition} /> : null}
+      {current === 'tableaux' ? <BracketsTab competition={competition} /> : null}
+      {current === 'programme' ? <ScheduleTab competition={competition} /> : null}
     </>
   );
 }

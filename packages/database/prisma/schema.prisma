@@ -347,6 +347,7 @@ model User {
   createdRegistrations   Registration[]     @relation("RegistrationCreatedBy")
   validatedRegistrations Registration[]     @relation("RegistrationValidatedBy")
   resultRevisions        ResultRevision[]
+  matchClockEvents       MatchClockEvent[]
   createdCompetitions    Competition[]
   uploadedDocuments      AthleteDocument[]
   drawnBrackets          Bracket[]
@@ -927,6 +928,8 @@ model ArenaAssignment {
   arenaId   String           @map("arena_id") @db.Uuid
   userId    String           @map("user_id") @db.Uuid
   function  OfficialFunction
+  /// Siège du juge de côté (1 à N), null pour les autres fonctions.
+  seatNumber Int?            @map("seat_number")
   startsAt  DateTime?        @map("starts_at") @db.Timestamptz(3)
   endsAt    DateTime?        @map("ends_at") @db.Timestamptz(3)
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -934,6 +937,7 @@ model ArenaAssignment {
   arena Arena @relation(fields: [arenaId], references: [id], onDelete: Cascade)
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([arenaId, userId, function])
   @@index([arenaId])
   @@index([userId])
   @@map("arena_assignments")
@@ -1090,6 +1094,19 @@ model Match {
   publishedAt         DateTime?   @map("published_at") @db.Timestamptz(3)
   nextMatchId         String?     @map("next_match_id") @db.Uuid
   nextMatchCorner     Corner?     @map("next_match_corner")
+  /// Perdant envoyé vers un autre combat (combat pour la 3e place).
+  loserNextMatchId    String?     @map("loser_next_match_id") @db.Uuid
+  loserNextMatchCorner Corner?    @map("loser_next_match_corner")
+  isThirdPlace        Boolean     @default(false) @map("is_third_place")
+  /// État du chronomètre officiel (calculé et enregistré par le serveur).
+  clockState          Json?       @map("clock_state")
+  /// Jury recopié au démarrage du combat (arbitre, juges et sièges, table).
+  officials           Json?
+  /// Détail du calcul du résultat (feuilles, rounds, voix, départage).
+  resultDetails       Json?       @map("result_details")
+  decisionReason      String?     @map("decision_reason") @db.VarChar(500)
+  startedAt           DateTime?   @map("started_at") @db.Timestamptz(3)
+  endedAt             DateTime?   @map("ended_at") @db.Timestamptz(3)
   createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1103,15 +1120,40 @@ model Match {
   resultValidatedBy User?             @relation("MatchValidatedBy", fields: [resultValidatedById], references: [id], onDelete: SetNull)
   nextMatch         Match?            @relation("MatchProgression", fields: [nextMatchId], references: [id], onDelete: SetNull)
   previousMatches   Match[]           @relation("MatchProgression")
+  loserNextMatch    Match?            @relation("MatchLoserProgression", fields: [loserNextMatchId], references: [id], onDelete: SetNull)
+  loserPrevious     Match[]           @relation("MatchLoserProgression")
   rounds            MatchRound[]
   scoreEvents       ScoreEvent[]
   penalties         Penalty[]
   judgeAssignments  JudgeAssignment[]
+  clockEvents       MatchClockEvent[]
 
   @@unique([competitionId, number])
   @@index([arenaId, status])
+  @@index([arenaId, sequence])
   @@index([categoryId])
+  @@index([bracketId])
   @@map("matches")
+}
+
+/// Chronologie du chronomètre officiel (démarrage, pauses, fins de round...).
+/// Ajout seul, imposé par déclencheur.
+model MatchClockEvent {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  matchId     String   @map("match_id") @db.Uuid
+  action      String   @db.VarChar(30)
+  roundNumber Int      @map("round_number")
+  /// Temps de combat écoulé dans le round au moment de l'action.
+  elapsedMs   Int      @map("elapsed_ms")
+  reason      String?  @db.VarChar(200)
+  userId      String?  @map("user_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Restrict)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([matchId, createdAt])
+  @@map("match_clock_events")
 }
 
 model MatchRound {
@@ -1145,6 +1187,8 @@ model ScoreEvent {
   authorUserId  String?          @map("author_user_id") @db.Uuid
   type          String           @db.VarChar(60)
   corner        Corner?
+  /// Siège du juge de côté qui a saisi l'événement (événements de juge).
+  judgeSeat     Int?             @map("judge_seat")
   value         Int              @default(0)
   /// Temps du chronomètre officiel (serveur) au moment de l'événement.
   clockMs       Int?             @map("clock_ms")

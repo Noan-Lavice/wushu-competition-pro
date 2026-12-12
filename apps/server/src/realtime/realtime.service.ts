@@ -18,6 +18,10 @@ export class RealtimeService {
     this.namespace?.to(`session:${sessionId}`).emit(event, payload);
   }
 
+  emitToRoom(room: string, event: string, payload: unknown): void {
+    this.namespace?.to(room).emit(event, payload);
+  }
+
   disconnectSession(sessionId: string): void {
     this.namespace?.in(`session:${sessionId}`).disconnectSockets(true);
   }

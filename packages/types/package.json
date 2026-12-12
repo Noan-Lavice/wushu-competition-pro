@@ -1,6 +1,6 @@
 {
   "name": "@wcp/types",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Types des contrats d'API (réponses REST et événements temps réel).",
   "type": "module",
@@ -12,14 +12,17 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@wcp/shared": "workspace:*"
+    "@wcp/shared": "workspace:*",
+    "@wcp/rules-engine": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

@@ -2,8 +2,9 @@
 
 Ce guide suit l'ordre de préparation d'une compétition : règlement,
 compétition, aires, catégories, inscriptions, pesées. Il correspond à la
-phase 2 du logiciel ; les combats Sanda et les passages Taolu arrivent dans
-les phases 3 et 4.
+phase 2 du logiciel. Les combats Sanda sont décrits dans
+[Utiliser le module Sanda](utiliser-le-module-sanda.md) ; les passages Taolu
+arrivent en phase 4.
 
 ## 1. Saisir le règlement
 
@@ -34,6 +35,9 @@ Menu **Règlements** :
    * **Pesée** (Sanda, obligatoire) : tolérance au-dessus du maximum,
      tolérance en dessous du minimum (0 s'il n'y en a pas), et si un poids
      égal à la borne est accepté.
+   * **Règles de combat** (Sanda, obligatoires depuis la phase 3) : durées,
+     jugement, événements, décision. Voir le guide
+     [Utiliser le module Sanda](utiliser-le-module-sanda.md).
 4. **Enregistrer**, puis **Valider**. Une version validée n'est plus
    modifiable ; son contenu reçoit une empreinte (SHA-256) qui permet de
    prouver qu'il n'a pas changé. Pour la faire évoluer : **Copier** en

@@ -1,5 +1,5 @@
 export const APP_NAME = 'Wushu Competition Pro';
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.3.0';
 
 /** Nom du cookie de session pour l'interface web. */
 export const SESSION_COOKIE_NAME = 'wcp_session';
@@ -21,6 +21,20 @@ export const REALTIME_EVENTS = {
   SESSION_REVOKED: 'session:revoked',
   /** Serveur → client : informations de connexion acceptée. */
   WELCOME: 'welcome',
+  /** Client → serveur : suivre un combat (droits vérifiés), puis en quitter le suivi. */
+  MATCH_JOIN: 'match:join',
+  MATCH_LEAVE: 'match:leave',
+  /** Serveur → client : état complet d'un combat (chronomètre, événements, résultat). */
+  MATCH_STATE: 'match:state',
+  /** Client → serveur : suivre une aire ou une compétition. */
+  ARENA_JOIN: 'arena:join',
+  ARENA_LEAVE: 'arena:leave',
+  COMPETITION_JOIN: 'competition:join',
+  COMPETITION_LEAVE: 'competition:leave',
+  /** Serveur → client : le programme ou l'état d'un combat de l'aire a changé. */
+  ARENA_CHANGED: 'arena:changed',
+  /** Serveur → client : des combats ou tableaux de la compétition ont changé. */
+  MATCHES_CHANGED: 'matches:changed',
 } as const;
 
 export const PASSWORD_MIN_LENGTH = 10;
@@ -43,4 +57,36 @@ export const ROLE_SCOPE_LABELS = {
   GLOBAL: 'Global',
   COMPETITION: 'Compétition',
   ARENA: 'Aire',
+} as const;
+
+export const WIN_METHOD_LABELS = {
+  POINTS: 'Victoire aux points',
+  DECISION: 'Victoire par décision',
+  TECHNICAL: 'Victoire technique',
+  ABANDON: 'Abandon',
+  DISQUALIFICATION: 'Disqualification',
+  FORFEIT: 'Forfait',
+  WALKOVER: 'Qualifié d’office',
+  OTHER: 'Autre décision',
+} as const;
+
+export const MATCH_STATUS_LABELS = {
+  SCHEDULED: 'En attente des athlètes',
+  READY: 'Prêt',
+  IN_PROGRESS: 'En cours',
+  PAUSED: 'En pause',
+  FINISHED: 'Terminé, à valider',
+  VALIDATED: 'Validé',
+  PUBLISHED: 'Publié',
+  CANCELLED: 'Annulé',
+} as const;
+
+export const OFFICIAL_FUNCTION_LABELS = {
+  ARENA_MANAGER: 'Responsable d’aire',
+  CENTRAL_REFEREE: 'Arbitre central',
+  SANDA_JUDGE: 'Juge de côté',
+  TAOLU_JUDGE: 'Juge Taolu',
+  TABLE_SECRETARY: 'Secrétaire de table',
+  TIMEKEEPER: 'Chronométreur',
+  OTHER: 'Autre',
 } as const;
