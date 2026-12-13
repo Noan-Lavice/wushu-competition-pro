@@ -55,17 +55,41 @@ jobs:
           (Get-Item $iscc).VersionInfo.ProductVersion
       - name: Paquet et installateur
         id: paquet
-        shell: powershell
+        shell: pwsh
         run: |
-          .\infrastructure\windows\construire-paquet.ps1 -Sortie "$env:RUNNER_TEMP\windows"
+          $log = "$env:RUNNER_TEMP\journal-paquet.log"
+          try {
+            & .\infrastructure\windows\construire-paquet.ps1 -Sortie "$env:RUNNER_TEMP\windows" *>&1 | Tee-Object -FilePath $log
+          } catch {
+            "ERREUR : $($_.Exception.Message)", $_.InvocationInfo.PositionMessage, $_.ScriptStackTrace | Tee-Object -FilePath $log -Append
+            exit 1
+          }
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           "version=$version" | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT
           $exe = Get-ChildItem "$env:RUNNER_TEMP\windows\*.exe" | Select-Object -First 1
+          if (-not $exe) { 'ERREUR : installateur absent' | Tee-Object -FilePath $log -Append; exit 1 }
           "installateur=$($exe.FullName)" | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT
       - name: Essai de l'installateur
         id: essai
-        shell: powershell
-        run: .\infrastructure\windows\tester-installation.ps1 -Installateur "${{ steps.paquet.outputs.installateur }}" -Sortie "$env:RUNNER_TEMP\essai"
+        shell: pwsh
+        run: |
+          $log = "$env:RUNNER_TEMP\journal-essai.log"
+          # Windows PowerShell 5.1, comme sur le PC de l'organisateur.
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infrastructure\windows\tester-installation.ps1 `
+            -Installateur "${{ steps.paquet.outputs.installateur }}" -Sortie "$env:RUNNER_TEMP\essai" 2>&1 | Tee-Object -FilePath $log
+          exit $LASTEXITCODE
+      - name: Journaux en cas d'échec
+        if: failure()
+        shell: pwsh
+        run: |
+          # Les journaux d'Actions ne sont pas toujours consultables : les dernières lignes
+          # des journaux utiles sont reprises dans les annotations du run.
+          $files = @(Get-ChildItem "$env:RUNNER_TEMP\journal-*.log", "$env:RUNNER_TEMP\essai\rapport-essai.md", "$env:ProgramData\Wushu Competition Pro\journaux\*.log" -ErrorAction SilentlyContinue)
+          foreach ($f in $files) {
+            $lines = Get-Content -LiteralPath $f.FullName -Tail 45 | ForEach-Object { if ($_.Length -gt 220) { $_.Substring(0, 220) } else { $_ } }
+            $msg = ($lines -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'
+            Write-Output "::error title=$($f.Name)::$msg"
+          }
       - name: Rapport et fichiers à publier
         if: always() && steps.paquet.outcome == 'success'
         shell: pwsh
