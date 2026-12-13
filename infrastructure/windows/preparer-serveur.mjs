@@ -11,9 +11,8 @@
 //  - sortie : `pnpm deploy` avec node-linker=hoisted (dossiers réels).
 // Les paquets de la sortie absents de la référence sont retirés.
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 const repoRoot = resolve(import.meta.dirname, '..', '..');
 const output = process.argv[2] ? resolve(process.argv[2]) : null;
@@ -91,7 +90,11 @@ function prune(nodeModules, allowed, found, removed) {
   }
 }
 
-const reference = mkdtempSync(join(tmpdir(), 'wcp-reference-'));
+// La référence est créée à côté de la sortie, sur le même disque que le dépôt :
+// sous Windows, `pnpm deploy --legacy` échoue (ENOENT) quand le dossier de
+// déploiement est sur un autre lecteur (C:\…\Temp alors que le dépôt est sur D:).
+mkdirSync(dirname(output), { recursive: true });
+const reference = mkdtempSync(`${output}-reference-`);
 try {
   rmSync(output, { recursive: true, force: true });
   pnpm(['--filter', '@wcp/server', 'deploy', '--prod', '--legacy', '--config.auto-install-peers=false', reference]);
