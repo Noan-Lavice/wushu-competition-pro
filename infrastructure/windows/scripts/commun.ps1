@@ -82,13 +82,18 @@ function ConvertTo-WcpArgument([string]$Value) {
 # Lance un programme, attend sa fin, ajoute sa sortie à un journal et renvoie le code de sortie.
 # Passe par cmd.exe et un fichier : aucun tuyau n'est hérité par les processus lancés en arrière-plan
 # (pg_ctl start), sinon l'attente ne se terminerait jamais.
-function Invoke-WcpTool([string]$FilePath, [string[]]$Arguments, [string]$LogFile, [int]$TimeoutSeconds = 300) {
+# Lancé par ShellExecute (fenêtre masquée) et non par CreateProcess avec héritage :
+# le programme ne reçoit aucun handle de ce script. Sinon PostgreSQL, qui reste
+# lancé, garderait ouverts le journal de cmd.exe ou les tubes de l'appelant.
+# -Remplacer : le journal est réécrit au lieu d'être complété.
+function Invoke-WcpTool([string]$FilePath, [string[]]$Arguments, [string]$LogFile, [int]$TimeoutSeconds = 300, [switch]$Remplacer) {
   $command = (@($FilePath) + $Arguments | ForEach-Object { ConvertTo-WcpArgument $_ }) -join ' '
+  $redirect = if ($Remplacer) { ' > ' } else { ' >> ' }
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
-  $psi.Arguments = '/d /s /c "' + $command + ' >> ' + (ConvertTo-WcpArgument $LogFile) + ' 2>&1"'
-  $psi.UseShellExecute = $false
-  $psi.CreateNoWindow = $true
+  $psi.Arguments = '/d /s /c "' + $command + $redirect + (ConvertTo-WcpArgument $LogFile) + ' 2>&1"'
+  $psi.UseShellExecute = $true
+  $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
   $process = [System.Diagnostics.Process]::Start($psi)
   if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
     try { $process.Kill() } catch { }
@@ -103,19 +108,42 @@ function Test-WcpPostgres {
   return ($code -eq 0)
 }
 
+# Processus postgres.exe lancés depuis ce dossier d'installation.
+function Get-WcpPostgresProcesses {
+  $bin = [System.IO.Path]::GetFullPath($script:PgBin).TrimEnd('\') + '\'
+  return @(Get-Process -Name 'postgres' -ErrorAction SilentlyContinue | Where-Object {
+    try { ($null -ne $_.Path) -and $_.Path.StartsWith($bin, [System.StringComparison]::OrdinalIgnoreCase) } catch { $false }
+  })
+}
+
 function Start-WcpPostgres {
   if (Test-WcpPostgres) { Write-WcpLog 'PostgreSQL déjà démarré.'; return }
   Write-WcpLog 'Démarrage de PostgreSQL…'
-  $code = Invoke-WcpTool (Join-Path $script:PgBin 'pg_ctl.exe') @('start', '-D', $script:PgData, '-l', (Join-Path $script:LogDir 'postgresql.log'), '-w', '-t', '120') (Join-Path $script:LogDir 'pg_ctl.log') 180
-  if ($code -ne 0) { throw "PostgreSQL n'a pas pu démarrer (code $code). Voir $(Join-Path $script:LogDir 'postgresql.log')" }
+  # Journal propre au démarrage : le serveur PostgreSQL lancé le garde ouvert
+  # (il hérite de la redirection de pg_ctl), il ne doit donc pas être pg_ctl.log.
+  $startLog = Join-Path $script:LogDir 'pg_ctl-demarrage.log'
+  $code = Invoke-WcpTool (Join-Path $script:PgBin 'pg_ctl.exe') @('start', '-D', $script:PgData, '-l', (Join-Path $script:LogDir 'postgresql.log'), '-w', '-t', '120') $startLog 180 -Remplacer
+  if ($code -ne 0) { throw "PostgreSQL n'a pas pu démarrer (code $code). Voir $startLog et $(Join-Path $script:LogDir 'postgresql.log')" }
   Write-WcpLog 'PostgreSQL démarré.'
 }
 
 function Stop-WcpPostgres {
-  if (-not (Test-WcpPostgres)) { Write-WcpLog 'PostgreSQL déjà arrêté.'; return }
+  $running = Test-WcpPostgres
+  if (-not $running -and @(Get-WcpPostgresProcesses).Count -eq 0) { Write-WcpLog 'PostgreSQL déjà arrêté.'; return }
   Write-WcpLog 'Arrêt de PostgreSQL…'
   $code = Invoke-WcpTool (Join-Path $script:PgBin 'pg_ctl.exe') @('stop', '-D', $script:PgData, '-m', 'fast', '-w', '-t', '60') (Join-Path $script:LogDir 'pg_ctl.log') 90
-  if ($code -ne 0) { throw "PostgreSQL ne s'est pas arrêté (code $code)." }
+  $deadline = (Get-Date).AddSeconds(20)
+  while (@(Get-WcpPostgresProcesses).Count -gt 0 -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+  $left = @(Get-WcpPostgresProcesses)
+  if ($left.Count -gt 0) {
+    # Dernier recours : la base se remet d'elle-même au prochain démarrage (journal des transactions).
+    Write-WcpLog "PostgreSQL ne s'est pas arrêté (code $code) : $($left.Count) processus arrêtés de force."
+    $left | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+    if (@(Get-WcpPostgresProcesses).Count -gt 0) { throw "PostgreSQL ne s'est pas arrêté (code $code)." }
+  } elseif ($code -ne 0) {
+    Write-WcpLog "pg_ctl stop a répondu $code, mais plus aucun processus PostgreSQL n'est lancé."
+  }
   Write-WcpLog 'PostgreSQL arrêté.'
 }
 
@@ -155,15 +183,20 @@ function Start-WcpServer($Config) {
     $psi.FileName = $script:NodeExe
     $psi.Arguments = (@('--enable-source-maps', $script:ServerMain) | ForEach-Object { ConvertTo-WcpArgument $_ }) -join ' '
     $psi.WorkingDirectory = $script:AppDir
-    $psi.UseShellExecute = $false
-    $psi.CreateNoWindow = $true
-    $psi.EnvironmentVariables['WCP_ENV_FILE'] = $script:ConfigFile
-    $psi.EnvironmentVariables['WCP_LOG_FILE'] = (Join-Path $script:LogDir 'serveur.log')
-    $psi.EnvironmentVariables['PG_BIN_DIR'] = $script:PgBin
-    $psi.EnvironmentVariables['WEB_DIST_DIR'] = (Join-Path $script:AppDir 'web')
-    $psi.EnvironmentVariables['DISPLAY_DIST_DIR'] = (Join-Path $script:AppDir 'ecran')
-    $psi.EnvironmentVariables['NODE_ENV'] = 'production'
-    $psi.EnvironmentVariables['NO_COLOR'] = '1'
+    # ShellExecute, fenêtre masquée : node n'hérite d'aucun handle du lanceur ;
+    # ses variables passent donc par l'environnement de ce processus.
+    $psi.UseShellExecute = $true
+    $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+    $variables = @{
+      'WCP_ENV_FILE' = $script:ConfigFile
+      'WCP_LOG_FILE' = (Join-Path $script:LogDir 'serveur.log')
+      'PG_BIN_DIR' = $script:PgBin
+      'WEB_DIST_DIR' = (Join-Path $script:AppDir 'web')
+      'DISPLAY_DIST_DIR' = (Join-Path $script:AppDir 'ecran')
+      'NODE_ENV' = 'production'
+      'NO_COLOR' = '1'
+    }
+    foreach ($name in $variables.Keys) { [Environment]::SetEnvironmentVariable($name, $variables[$name], 'Process') }
     $process = [System.Diagnostics.Process]::Start($psi)
     Set-Content -LiteralPath $script:ServerPidFile -Value $process.Id -Encoding ASCII
   }

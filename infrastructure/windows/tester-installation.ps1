@@ -278,7 +278,7 @@ $lines = @(
   '# Essai de l''installateur Windows',
   '',
   "- Système : $($os.Caption) $($os.Version) ($($os.OSArchitecture)), runner GitHub Actions",
-  "- Durée : {0:N0} s" -f ((Get-Date) - $started).TotalSeconds,
+  ("- Durée : {0:N0} s" -f ((Get-Date) - $started).TotalSeconds),
   "- Résultat : $(if ($script:Failures -eq 0) { 'toutes les étapes réussies' } else { "$($script:Failures) étape(s) en échec" })",
   ''
 ) + ($version | ForEach-Object { "    $_" }) + @('', '| Étape | Résultat | Détail |', '| --- | --- | --- |') + ($Results | ForEach-Object {

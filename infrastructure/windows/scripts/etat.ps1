@@ -16,7 +16,7 @@ $lines.Add(('Serveur : {0}' -f $(if ($running) { 'démarré' } else { 'arrêté'
 $lines.Add(('Base de données : {0}' -f $(if ($database) { 'démarrée' } else { 'arrêtée' })))
 $lines.Add('')
 $lines.Add('Adresses pour les tablettes, téléphones et écrans (même Wi-Fi) :')
-$addresses = Get-WcpLanAddresses
+$addresses = @(Get-WcpLanAddresses)
 if ($addresses.Count -eq 0) { $lines.Add('  aucune carte réseau connectée') }
 foreach ($address in $addresses) {
   $lines.Add("  http://${address}:$port")
