@@ -1,0 +1,31 @@
+{
+  "name": "@wcp/public-display",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Écrans publics (lecture seule) : combat Sanda, passage Taolu, écran général. Servis par le serveur local sous /ecran.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@wcp/rules-engine": "workspace:*",
+    "@wcp/shared": "workspace:*",
+    "@wcp/types": "workspace:*",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  }
+}

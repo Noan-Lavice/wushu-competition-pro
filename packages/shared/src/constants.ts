@@ -1,5 +1,5 @@
 export const APP_NAME = 'Wushu Competition Pro';
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.6.0';
 
 /** Nom du cookie de session pour l'interface web. */
 export const SESSION_COOKIE_NAME = 'wcp_session';
@@ -46,7 +46,19 @@ export const REALTIME_EVENTS = {
   PERFORMANCE_CHANGED: 'performance:changed',
   /** Serveur → client : des passages, ordres de passage ou classements de la compétition ont changé. */
   PERFORMANCES_CHANGED: 'performances:changed',
+  /** Serveur → client : les aires de la compétition (état, heure de début, horaires) ont changé. */
+  ARENAS_CHANGED: 'arenas:changed',
+  /** Serveur → écran public : les réglages de l'écran ont changé, relire la vue. */
+  DISPLAY_CHANGED: 'display:changed',
+  /** Serveur → écran public : le lien de l'écran n'est plus valable (désactivé, régénéré, supprimé). */
+  DISPLAY_REVOKED: 'display:revoked',
 } as const;
+
+/** En-tête portant le jeton d'un écran public (lecture seule). */
+export const DISPLAY_TOKEN_HEADER = 'x-wcp-display';
+
+/** Chemin où le serveur sert l'application des écrans publics. */
+export const DISPLAY_APP_PATH = '/ecran';
 
 export const PASSWORD_MIN_LENGTH = 10;
 

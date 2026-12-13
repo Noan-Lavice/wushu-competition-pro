@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { REALTIME_EVENTS } from '@wcp/shared';
 import type { ArenaDto } from '@wcp/types';
 import type { ArenaInput, UpdateArenaInput } from '@wcp/validation';
 import { AuditService } from '../audit/audit.service.js';
@@ -6,11 +7,20 @@ import type { AuthContext } from '../auth/auth.types.js';
 import { assertCompetitionEditable } from '../common/competition-access.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 
-type ArenaRow = { id: string; competitionId: string; number: number; name: string; status: ArenaDto['status']; color: string | null };
+type ArenaRow = { id: string; competitionId: string; number: number; name: string; status: ArenaDto['status']; color: string | null; plannedStartAt: Date | null };
 
 function toDto(row: ArenaRow): ArenaDto {
-  return { id: row.id, competitionId: row.competitionId, number: row.number, name: row.name, status: row.status, color: row.color };
+  return {
+    id: row.id,
+    competitionId: row.competitionId,
+    number: row.number,
+    name: row.name,
+    status: row.status,
+    color: row.color,
+    plannedStartAt: row.plannedStartAt?.toISOString() ?? null,
+  };
 }
 
 @Injectable()
@@ -18,6 +28,7 @@ export class ArenasService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   async list(competitionId: string): Promise<ArenaDto[]> {
@@ -41,6 +52,7 @@ export class ArenasService {
       );
       return created;
     });
+    this.notify(competitionId, arena.id);
     return toDto(arena);
   }
 
@@ -63,6 +75,7 @@ export class ArenasService {
       );
       return updated;
     });
+    this.notify(competitionId, id);
     return toDto(arena);
   }
 
@@ -88,6 +101,13 @@ export class ArenasService {
         tx,
       );
     });
+    this.notify(competitionId, id);
+  }
+
+  /** Tableaux de suivi et écrans publics relisent l'état des aires. */
+  private notify(competitionId: string, arenaId: string): void {
+    this.realtime.emitToRoom(`competition:${competitionId}`, REALTIME_EVENTS.ARENAS_CHANGED, { competitionId });
+    this.realtime.emitToRoom(`arena:${arenaId}`, REALTIME_EVENTS.ARENA_CHANGED, { arenaId });
   }
 
   private async competition(competitionId: string) {

@@ -176,6 +176,42 @@ export class PerformanceLiveService {
     };
   }
 
+  /** Ce qui empêche de commencer ce passage (vide s'il a déjà commencé). */
+  async startBlockersOf(performanceId: string): Promise<string[]> {
+    const row = await this.prisma.db.taoluPerformance.findUnique({ where: { id: performanceId }, include: LIVE_INCLUDE });
+    if (!row || !NOT_STARTED.includes(row.status)) return [];
+    const { rules } = await performanceRules(this.prisma, row);
+    const officials = parsePerformanceOfficials(row.officials) ?? (row.arenaId ? await taoluArenaOfficials(this.prisma, row.arenaId) : null);
+    return this.startBlockers(row, rules, officials);
+  }
+
+  /**
+   * Notes d'un passage pour un écran public, sans nom de juge. Les notes ne
+   * sont jamais montrées avant que toutes soient arrivées ; ensuite, selon le
+   * réglage de l'écran, dès le calcul, à la validation ou à la publication.
+   */
+  async publicScores(
+    performanceId: string,
+    options: { beforeValidation: boolean; publishedOnly: boolean },
+  ): Promise<{ visible: boolean; result: TaoluScoreResult | null; finalScore: string | null; finalDecimals: number | null; validated: boolean } | null> {
+    const row = await this.prisma.db.taoluPerformance.findUnique({ where: { id: performanceId }, include: LIVE_INCLUDE });
+    if (!row) return null;
+    const visibleStatuses = options.publishedOnly ? ['PUBLISHED'] : options.beforeValidation ? SCORES_VISIBLE : RESULT_FINAL;
+    const visible = visibleStatuses.includes(row.status);
+    const validated = RESULT_FINAL.includes(row.status);
+    if (!visible) return { visible: false, result: null, finalScore: null, finalDecimals: null, validated };
+    const { rules } = await performanceRules(this.prisma, row);
+    const result = rules ? this.compute(row, rules) : null;
+    // La note officielle est celle enregistrée sur le passage ; à défaut, le calcul en cours.
+    return {
+      visible: true,
+      result,
+      finalScore: decimalToString(row.finalScore) ?? result?.final ?? null,
+      finalDecimals: rules?.final.rounding.decimals ?? null,
+      validated,
+    };
+  }
+
   private compute(row: LiveRow, rules: TaoluRules): TaoluScoreResult {
     const entries = row.judgeScores.filter((s) => ACTIVE_SCORE.includes(s.status)).map((s) => entryOf(s, rules));
     const head = row.deductions.filter((d) => !d.cancelledAt).map((d) => d.code);

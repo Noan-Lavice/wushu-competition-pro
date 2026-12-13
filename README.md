@@ -5,17 +5,17 @@ Logiciel de gestion, d'arbitrage et de notation des compétitions de Wushu
 de la salle : aucun cloud, aucune connexion Internet nécessaire pendant
 l'événement. Toutes les données restent sur le PC de l'organisateur.
 
-> **État : phases 1 à 5 sur 7.** Phases 1 (fondations), 2 (compétitions,
+> **État : phases 1 à 6 sur 7.** Phases 1 (fondations), 2 (compétitions,
 > règlements, clubs, athlètes, catégories, inscriptions, import CSV / Excel,
 > pesées), 3 (Sanda : tableaux, chronomètre, feuille de combat, pupitre des
-> juges) et 4 (Taolu : notation, validation, classements publiés) fusionnées.
-> Phase 5 (application mobile des officiels : appairage par QR code,
-> autorisation et révocation des appareils, saisies Sanda et Taolu, file
-> d'attente hors connexion sans perte ni doublon) développée et testée dans
-> un navigateur, **pas encore sur de vrais téléphones** ni construite en APK
-> / IPA ; en attente de validation. Écrans publics et mise en production
-> arrivent dans les phases suivantes : voir le
-> [plan](docs/architecture/plan-par-phases.md).
+> juges), 4 (Taolu : notation, validation, classements publiés) et 5
+> (application mobile des officiels, hors connexion sans perte ni doublon)
+> fusionnées. Phase 6 (suivi de toutes les aires, horaires prévus et
+> retards, écrans publics Sanda / Taolu / général en lecture seule)
+> développée et testée dans un navigateur, **pas encore sur de vrais
+> téléviseurs** ; en attente de validation. L'application mobile n'a pas
+> encore été essayée sur de vrais téléphones. La mise en production arrive en
+> phase 7 : voir le [plan](docs/architecture/plan-par-phases.md).
 
 ## Démarrage rapide
 
@@ -31,6 +31,10 @@ pnpm db:seed                # permissions, rôles, compte « admin »
 pnpm start                  # http://localhost:4000 et http://<IP du PC>:4000
 ```
 
+Les écrans publics sont servis par le même serveur, sous `/ecran/` : chaque
+écran s'ouvre avec le lien créé dans **Écrans publics** (voir le
+[guide](docs/user-guides/suivre-les-aires-et-les-ecrans-publics.md)).
+
 ## Développement
 
 ```bash
@@ -40,6 +44,7 @@ pnpm test                   # tests unitaires
 pnpm test:integration       # tests du serveur contre une vraie base PostgreSQL
 pnpm test:e2e               # parcours complets dans un navigateur (Playwright)
 pnpm mobile                 # application mobile : serveur de développement Expo
+pnpm --filter @wcp/public-display dev   # écrans publics avec rechargement (3001)
 ```
 
 Construction de l'application Android / iOS : [apps/mobile/README.md](apps/mobile/README.md).
@@ -57,7 +62,7 @@ l'utilisateur PostgreSQL doit avoir le droit
 | `apps/server` | Serveur NestJS : API REST, temps réel Socket.IO, service de l'interface |
 | `apps/web` | Interface de gestion (Next.js, exportée en fichiers statiques) |
 | `apps/mobile` | Application mobile des officiels (Expo, Android / iOS) |
-| `apps/public-display` | Écrans publics (phase 6) |
+| `apps/public-display` | Écrans publics en lecture seule (Next.js, servis sous `/ecran`) |
 | `packages/database` | Schéma Prisma, migrations SQL, seed |
 | `packages/shared` | Permissions, rôles, règles d'accès |
 | `packages/validation` | Schémas de validation partagés (Zod) |
@@ -81,17 +86,20 @@ l'utilisateur PostgreSQL doit avoir le droit
 * [Module Sanda (conception)](docs/architecture/module-sanda.md)
 * [Module Taolu (conception)](docs/architecture/module-taolu.md)
 * [Application mobile (conception)](docs/architecture/module-mobile.md)
-* [API phase 1](docs/api/api-phase-1.md), [API phase 2](docs/api/api-phase-2.md), [API phase 3](docs/api/api-phase-3.md), [API phase 4](docs/api/api-phase-4.md), [API phase 5](docs/api/api-phase-5.md)
+* [Aires et écrans publics (conception)](docs/architecture/module-aires-et-ecrans.md)
+* [API phase 1](docs/api/api-phase-1.md), [API phase 2](docs/api/api-phase-2.md), [API phase 3](docs/api/api-phase-3.md), [API phase 4](docs/api/api-phase-4.md), [API phase 5](docs/api/api-phase-5.md), [API phase 6](docs/api/api-phase-6.md)
 * [Premiers pas](docs/user-guides/premiers-pas.md)
 * [Préparer une compétition](docs/user-guides/preparer-une-competition.md)
 * [Utiliser le module Sanda](docs/user-guides/utiliser-le-module-sanda.md)
 * [Utiliser le module Taolu et les résultats](docs/user-guides/utiliser-le-module-taolu.md)
 * [Utiliser l'application mobile](docs/user-guides/utiliser-l-application-mobile.md)
+* [Suivre les aires et installer les écrans publics](docs/user-guides/suivre-les-aires-et-les-ecrans-publics.md)
 * [Rapport de la phase 1](docs/rapports/phase-1.md)
 * [Rapport de la phase 2](docs/rapports/phase-2.md)
 * [Rapport de la phase 3](docs/rapports/phase-3.md)
 * [Rapport de la phase 4](docs/rapports/phase-4.md)
 * [Rapport de la phase 5](docs/rapports/phase-5.md)
+* [Rapport de la phase 6](docs/rapports/phase-6.md)
 
 ## Règlements sportifs
 

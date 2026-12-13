@@ -20,7 +20,7 @@ import { hashToken } from '../auth/sessions.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { listNetworkAddresses } from '../system/network.js';
+import { serverUrls } from '../system/network.js';
 import { ServerIdentityService } from '../system/server-identity.service.js';
 
 /** En-tête qui porte le secret d'un appareil (requêtes faites avant toute connexion d'un officiel). */
@@ -202,16 +202,7 @@ export class DevicesService {
 
   /** Adresses du serveur à mettre dans le QR code (IPv4 du réseau local d'abord). */
   serverUrls(): string[] {
-    const addresses = listNetworkAddresses(this.config.port);
-    const external = addresses.filter((a) => !a.internal);
-    const ordered = [...external.filter((a) => a.family === 'IPv4'), ...external.filter((a) => a.family === 'IPv6')];
-    const urls = ordered.map((a) => a.url);
-    // Serveur lié à une seule adresse (configuration) : c'est elle qui compte.
-    if (this.config.host && !['0.0.0.0', '::', ''].includes(this.config.host)) {
-      const bound = `http://${this.config.host.includes(':') ? `[${this.config.host}]` : this.config.host}:${this.config.port}`;
-      return [bound, ...urls.filter((u) => u !== bound)].slice(0, 4);
-    }
-    return urls.slice(0, 4);
+    return serverUrls(this.config);
   }
 
   async listPairingSessions(): Promise<PairingSessionDto[]> {

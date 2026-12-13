@@ -365,6 +365,7 @@ model User {
   reviewedJudgeScores    JudgeScore[]       @relation("JudgeScoreReviewer")
   cancelledDeductions    Deduction[]        @relation("DeductionCancelledBy")
   publishedRankings      Ranking[]
+  createdDisplays        PublicDisplaySetting[] @relation("DisplayCreatedBy")
 
   @@index([isActive])
   @@map("users")
@@ -925,6 +926,8 @@ model Arena {
   name          String      @db.VarChar(80)
   status        ArenaStatus @default(ACTIVE)
   color         String?     @db.VarChar(20)
+  /// Heure de début prévue du programme de l'aire (calcul des horaires et des retards, phase 6).
+  plannedStartAt DateTime?  @map("planned_start_at") @db.Timestamptz(3)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1560,13 +1563,19 @@ model PublicDisplaySetting {
   config          Json
   /// Hash du jeton d'accès en lecture seule de l'écran.
   accessTokenHash String?     @unique @map("access_token_hash") @db.Char(64)
+  tokenCreatedAt  DateTime?   @map("token_created_at") @db.Timestamptz(3)
   isActive        Boolean     @default(true) @map("is_active")
+  /// Dernière lecture de l'écran (adresse comprise), pour le suivi depuis l'interface.
+  lastSeenAt      DateTime?   @map("last_seen_at") @db.Timestamptz(3)
+  lastIp          String?     @map("last_ip") @db.VarChar(64)
+  createdById     String?     @map("created_by_id") @db.Uuid
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
   arena       Arena?      @relation(fields: [arenaId], references: [id], onDelete: SetNull)
   device      Device?     @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  createdBy   User?       @relation("DisplayCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([competitionId])
   @@map("public_display_settings")

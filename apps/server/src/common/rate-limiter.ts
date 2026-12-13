@@ -24,6 +24,12 @@ export class SlidingWindowRateLimiter {
     return true;
   }
 
+  /** Indique si une tentative serait acceptée, sans l'enregistrer. */
+  peek(key: string, now = Date.now()): boolean {
+    const from = now - this.windowMs;
+    return (this.hits.get(key) ?? []).filter((t) => t > from).length < this.limit;
+  }
+
   private prune(now: number): void {
     const from = now - this.windowMs;
     for (const [key, times] of this.hits) {

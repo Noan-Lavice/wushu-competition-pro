@@ -42,9 +42,9 @@ export const NAVIGATION: NavSection[] = [
       { href: '/reglements', label: 'Règlements', icon: 'rules', permission: PERMISSIONS.RULES_READ },
       { href: '/sanda', label: 'Sanda', icon: 'sanda', permission: PERMISSIONS.MATCHES_READ },
       { href: '/taolu', label: 'Taolu', icon: 'taolu', permission: PERMISSIONS.TAOLU_READ },
-      { href: '/aires', label: 'Aires', icon: 'arenas', permission: PERMISSIONS.ARENAS_READ, plannedPhase: 6 },
+      { href: '/aires', label: 'Aires', icon: 'arenas', permission: PERMISSIONS.ARENAS_READ },
       { href: '/resultats', label: 'Résultats', icon: 'results', permission: PERMISSIONS.RESULTS_READ },
-      { href: '/affichage', label: 'Écrans publics', icon: 'display', permission: PERMISSIONS.DISPLAY_READ, plannedPhase: 6 },
+      { href: '/affichage', label: 'Écrans publics', icon: 'display', permission: PERMISSIONS.DISPLAY_READ },
     ],
   },
   {

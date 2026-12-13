@@ -61,6 +61,8 @@ export interface ArenaDto {
   name: string;
   status: 'ACTIVE' | 'PAUSED' | 'CLOSED';
   color: string | null;
+  /** Heure de début prévue (phase 6), pour le calcul des horaires et des retards. */
+  plannedStartAt: string | null;
 }
 
 export interface RuleSetDto {
