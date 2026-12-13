@@ -44,9 +44,24 @@ Elles sont rappelées dans l'interface : menu **Serveur et réseau**.
 Le menu **Serveur et réseau** liste toutes les adresses IP du PC (Wi-Fi,
 Ethernet) : utilisez celle du réseau de la salle.
 
+## Téléphones et tablettes des officiels (phase 5)
+
+* L'application mobile se connecte à la même adresse et au même port que
+  l'interface (`http://<IP>:4000`). Le QR code d'appairage contient toutes
+  les adresses du PC : l'application garde la première qui répond.
+* Si l'adresse IP du PC change, l'appairage reste valable : dans
+  l'application, **Paramètres** › **Nouvelle adresse du même serveur**
+  (l'application vérifie qu'il s'agit bien du serveur de l'appairage).
+* iPhone / iPad : autoriser l'accès au **réseau local** quand iOS le
+  demande.
+* Désactivez « basculer vers les données mobiles » et l'économiseur de
+  batterie agressif sur les tablettes des juges : une saisie faite pendant
+  une coupure est gardée, mais elle n'est comptée que si elle arrive avant la
+  fin de son round.
+
 ## Sécurité du réseau
 
-* Le serveur est en **HTTP** en phase 1. Utilisez un Wi-Fi **protégé par mot
+* Le serveur est en **HTTP** jusqu'à la phase 7. Utilisez un Wi-Fi **protégé par mot
   de passe** et **réservé à l'organisation** ; ne connectez pas le public à ce
   réseau. Le HTTPS local est prévu en phase 7.
 * Les sessions expirent après 8 h d'inactivité et 24 h au total ; un compte

@@ -12,8 +12,12 @@ appareils entre eux (« isolation AP », réseau invité).
   dans « Serveur et réseau » avec une liste de vérifications (pare-feu,
   isolation Wi-Fi, IP fixe) ; détection de coupure en moins de 20 s sur le
   temps réel.
-* **À faire** : file d'attente locale sur mobile et renvoi automatique
-  (phase 5) ; recommandation matérielle (routeur dédié, 5 GHz, PC
+* **Fait (phase 5)** : file d'attente locale SQLite sur mobile, renvoi
+  automatique avec délais croissants et au retour du réseau, état de
+  synchronisation visible sur chaque écran ; testé avec coupures et réponses
+  perdues (appareil simulé contre le vrai serveur, et dans un navigateur).
+* **À faire** : essais sur de vrais appareils avec le Wi-Fi de la salle
+  (avant la première compétition) ; recommandation matérielle (routeur dédié, 5 GHz, PC
   organisateur en Ethernet) dans le guide réseau (phase 7) ; tests de charge
   avec le nombre réel d'appareils (phase 6).
 
@@ -26,8 +30,12 @@ après une reconnexion : un point compté deux fois fausse un combat.
   unique généré par l'appareil (`client_event_id`, contrainte unique en base) ;
   le serveur est l'arbitre final ; transactions PostgreSQL ; résultats validés
   non supprimables.
+* **Fait (phase 5)** : rejeu idempotent des saisies hors ligne
+  (`sync_events`, réponses `DUPLICATE`) ; une saisie de combat arrivée après
+  la fin de son round est refusée au lieu d'être comptée dans le round
+  suivant.
 * **À faire** : verrouillage optimiste (numéro de version) sur les combats et
-  passages, rejeu idempotent des événements hors ligne (phases 3 à 5).
+  passages.
 
 ## 3. Horloges des appareils (impact : élevé)
 
@@ -79,8 +87,16 @@ connecté au même réseau pourrait intercepter le trafic.
   compte entreprise, donc **un accès Internet au moment de l'installation**
   et un compte développeur Apple.
 * **Alternative** : les juges peuvent utiliser l'interface web sur le
-  navigateur du téléphone (même serveur, sans installation). À trancher en
-  phase 5.
+  navigateur du téléphone (même serveur, sans installation), sans file
+  d'attente hors connexion.
+* **État (phase 5)** : application écrite, paquets Android et iOS compilés,
+  projets natifs générés ; **aucun APK ni IPA produit** (kit Android non
+  téléchargeable dans l'environnement de développement, Mac requis pour iOS).
+  Mode de distribution iOS (TestFlight ou ad hoc) et clé de signature Android
+  à décider par l'organisation.
+* **À vérifier sur un vrai iPhone** : accès HTTP au serveur par adresse IP
+  (Apple l'autorise d'après sa documentation ; un comportement différent est
+  signalé sur iOS 17) et demande d'autorisation « réseau local ».
 
 ## 8. Installation sous Windows (impact : moyen)
 

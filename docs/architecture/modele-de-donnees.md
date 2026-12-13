@@ -91,15 +91,17 @@ son auteur ; `arena_assignments` reçoit le groupe de juges (`panel_group`) ;
 
 | Table | Rôle |
 |---|---|
-| `pairing_sessions` | Sessions d'appairage par QR code (nombre d'utilisations, expiration) |
-| `sync_events` | Événements reçus des appareils hors ligne (idempotence par `client_event_id`) |
+| `pairing_sessions` | QR codes d'appairage : jeton haché, compétition / aire, nombre d'utilisations, expiration, annulation (phase 5) |
+| `sync_events` | Saisies reçues des appareils, une ligne par `client_event_id` (unique) : appareil, auteur, sort (`RECEIVED` pendant le traitement, puis `APPLIED`, `DUPLICATE`, `CONFLICT` ou `REJECTED`), motif (phase 5) |
 | `backups` | Sauvegardes réalisées et vérifiées |
 | `public_display_settings` | Configuration des écrans publics |
 
-Les tables des phases 2 à 7 sont **créées dès maintenant** pour stabiliser le
-schéma, mais **aucun écran ni aucune route ne les utilise encore**. Leur
-structure sera revue au début de chaque phase et ajustée par une nouvelle
-migration si nécessaire.
+La phase 5 utilise `devices`, `pairing_sessions` et `sync_events` telles
+qu'elles avaient été créées en phase 1 (aucune migration nouvelle). Les
+tables `backups` et `public_display_settings` (phases 6 et 7) sont **créées
+dès maintenant** pour stabiliser le schéma, mais **aucun écran ni aucune
+route ne les utilise encore**. Leur structure sera revue au début de leur
+phase et ajustée par une nouvelle migration si nécessaire.
 
 ## Règles d'intégrité garanties par PostgreSQL
 

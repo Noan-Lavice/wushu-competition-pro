@@ -52,7 +52,7 @@ Conception : [module-sanda.md](module-sanda.md).
   paramétrés), détail du calcul conservé.
 * Classements, égalités, publication.
 
-Rapport : [../rapports/phase-4.md](../rapports/phase-4.md) — développée et testée, en attente de validation.
+Rapport : [../rapports/phase-4.md](../rapports/phase-4.md) — fusionnée (PR #4).
 Conception : [module-taolu.md](module-taolu.md).
 
 ## Phase 5 — Application mobile
@@ -61,6 +61,10 @@ Conception : [module-taolu.md](module-taolu.md).
 * Appairage par QR code, jeton d'appareil dans SecureStore.
 * Fonctionnement hors connexion : file SQLite, renvoi automatique, aucune
   saisie perdue ni comptée deux fois.
+
+Rapport : [../rapports/phase-5.md](../rapports/phase-5.md) — développée et testée dans un navigateur, en attente de validation.
+Conception : [module-mobile.md](module-mobile.md). La pesée sur mobile et les
+essais sur de vrais appareils restent à faire.
 
 ## Phase 6 — Multi-aires et écrans publics
 

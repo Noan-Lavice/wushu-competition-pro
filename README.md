@@ -5,14 +5,16 @@ Logiciel de gestion, d'arbitrage et de notation des compétitions de Wushu
 de la salle : aucun cloud, aucune connexion Internet nécessaire pendant
 l'événement. Toutes les données restent sur le PC de l'organisateur.
 
-> **État : phases 1 à 4 sur 7.** Phases 1 (fondations), 2 (compétitions,
+> **État : phases 1 à 5 sur 7.** Phases 1 (fondations), 2 (compétitions,
 > règlements, clubs, athlètes, catégories, inscriptions, import CSV / Excel,
-> pesées) et 3 (Sanda : tableaux, chronomètre, feuille de combat, pupitre des
-> juges) fusionnées. Phase 4 (Taolu : règles de notation, ordre de passage,
-> programme, jury par groupe, pupitre de notation, déductions, validation,
-> classements publiés par version, médailles par club, impression) développée
-> et testée, en attente de validation. Application mobile, écrans publics et
-> mise en production arrivent dans les phases suivantes : voir le
+> pesées), 3 (Sanda : tableaux, chronomètre, feuille de combat, pupitre des
+> juges) et 4 (Taolu : notation, validation, classements publiés) fusionnées.
+> Phase 5 (application mobile des officiels : appairage par QR code,
+> autorisation et révocation des appareils, saisies Sanda et Taolu, file
+> d'attente hors connexion sans perte ni doublon) développée et testée dans
+> un navigateur, **pas encore sur de vrais téléphones** ni construite en APK
+> / IPA ; en attente de validation. Écrans publics et mise en production
+> arrivent dans les phases suivantes : voir le
 > [plan](docs/architecture/plan-par-phases.md).
 
 ## Démarrage rapide
@@ -37,7 +39,10 @@ pnpm typecheck              # vérification des types de tout le monorepo
 pnpm test                   # tests unitaires
 pnpm test:integration       # tests du serveur contre une vraie base PostgreSQL
 pnpm test:e2e               # parcours complets dans un navigateur (Playwright)
+pnpm mobile                 # application mobile : serveur de développement Expo
 ```
+
+Construction de l'application Android / iOS : [apps/mobile/README.md](apps/mobile/README.md).
 
 Les tests d'intégration et de bout en bout créent leurs propres bases
 temporaires à partir de `TEST_DATABASE_URL` (ou, à défaut, `DATABASE_URL`) :
@@ -51,13 +56,14 @@ l'utilisateur PostgreSQL doit avoir le droit
 |---|---|
 | `apps/server` | Serveur NestJS : API REST, temps réel Socket.IO, service de l'interface |
 | `apps/web` | Interface de gestion (Next.js, exportée en fichiers statiques) |
-| `apps/mobile` | Application juges / arbitres (phase 5) |
+| `apps/mobile` | Application mobile des officiels (Expo, Android / iOS) |
 | `apps/public-display` | Écrans publics (phase 6) |
 | `packages/database` | Schéma Prisma, migrations SQL, seed |
 | `packages/shared` | Permissions, rôles, règles d'accès |
 | `packages/validation` | Schémas de validation partagés (Zod) |
 | `packages/types` | Types des réponses de l'API |
 | `packages/rules-engine` | Moteur de règles sportives configurable |
+| `packages/sync` | File d'attente hors connexion et envoi des saisies des appareils |
 | `packages/ui` | Composants d'interface |
 | `tests/e2e` | Tests navigateur |
 | `infrastructure` | Docker (développement), scripts Windows, installateur (phase 7) |
@@ -74,15 +80,18 @@ l'utilisateur PostgreSQL doit avoir le droit
 * [Réseau local](docs/network/reseau-local.md)
 * [Module Sanda (conception)](docs/architecture/module-sanda.md)
 * [Module Taolu (conception)](docs/architecture/module-taolu.md)
-* [API phase 1](docs/api/api-phase-1.md), [API phase 2](docs/api/api-phase-2.md), [API phase 3](docs/api/api-phase-3.md), [API phase 4](docs/api/api-phase-4.md)
+* [Application mobile (conception)](docs/architecture/module-mobile.md)
+* [API phase 1](docs/api/api-phase-1.md), [API phase 2](docs/api/api-phase-2.md), [API phase 3](docs/api/api-phase-3.md), [API phase 4](docs/api/api-phase-4.md), [API phase 5](docs/api/api-phase-5.md)
 * [Premiers pas](docs/user-guides/premiers-pas.md)
 * [Préparer une compétition](docs/user-guides/preparer-une-competition.md)
 * [Utiliser le module Sanda](docs/user-guides/utiliser-le-module-sanda.md)
 * [Utiliser le module Taolu et les résultats](docs/user-guides/utiliser-le-module-taolu.md)
+* [Utiliser l'application mobile](docs/user-guides/utiliser-l-application-mobile.md)
 * [Rapport de la phase 1](docs/rapports/phase-1.md)
 * [Rapport de la phase 2](docs/rapports/phase-2.md)
 * [Rapport de la phase 3](docs/rapports/phase-3.md)
 * [Rapport de la phase 4](docs/rapports/phase-4.md)
+* [Rapport de la phase 5](docs/rapports/phase-5.md)
 
 ## Règlements sportifs
 
