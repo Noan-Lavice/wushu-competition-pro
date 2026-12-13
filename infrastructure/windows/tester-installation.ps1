@@ -235,7 +235,10 @@ Invoke-Step 'Redémarrage et données conservées' {
   $script:admin = Connect-Admin $NewPassword
   $names = @((Invoke-Api 'GET' '/api/competitions' $null $script:admin.Session).items | ForEach-Object { $_.name })
   Assert ($names -contains 'Essai Windows avant sauvegarde') 'compétition absente après redémarrage'
-  "$(@(Invoke-Api 'GET' '/api/backups' $null $script:admin.Session).Count) sauvegarde(s) listée(s)"
+  # Windows PowerShell 5.1 rend un tableau JSON comme un seul objet : il est déplié ici.
+  $count = (Invoke-Api 'GET' '/api/backups' $null $script:admin.Session | ForEach-Object { $_ } | Measure-Object).Count
+  Assert ($count -ge 2) "historique des sauvegardes incomplet ($count)"
+  "$count sauvegarde(s) listée(s) (manuelle et avant restauration)"
 }
 Invoke-Step 'Script « État du serveur »' {
   $out = & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $AppDir 'scripts\etat.ps1') -Silencieux

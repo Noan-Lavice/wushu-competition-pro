@@ -39,9 +39,11 @@ async function loginWeb(page: Page, base = '') {
   await expect(page.getByRole('heading', { name: /Bonjour/ })).toBeVisible();
 }
 
-async function shot(page: Page, name: string) {
+// Fenêtre ouverte (dialogue) : capture de la partie visible seulement, la
+// capture pleine page décale la barre latérale fixe.
+async function shot(page: Page, name: string, fullPage = true) {
   const dir = process.env.WCP_CAPTURE_DIR;
-  if (dir) await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
+  if (dir) await page.screenshot({ path: `${dir}/${name}.png`, fullPage });
 }
 
 let fingerprint = '';
@@ -121,7 +123,7 @@ test('sauvegarde, vérification, puis restauration réelle depuis la page Sauveg
   await first.getByRole('button', { name: 'Vérifier' }).click();
   await page.getByTestId('verify-run').click();
   await expect(page.getByTestId('verify-result').getByText('Sauvegarde intacte')).toBeVisible({ timeout: 90_000 });
-  await shot(page, 'phase7-verification');
+  await shot(page, 'phase7-verification', false);
   await page.keyboard.press('Escape');
   await expect(first.getByText('Vérifiée', { exact: true })).toBeVisible();
 
@@ -136,7 +138,7 @@ test('sauvegarde, vérification, puis restauration réelle depuis la page Sauveg
   await page.getByLabel('Pour confirmer, recopiez le mot RESTAURER').fill('RESTAURER');
   await confirm.click();
   await expect(page.getByTestId('restore-done')).toBeVisible({ timeout: 120_000 });
-  await shot(page, 'phase7-restauration');
+  await shot(page, 'phase7-restauration', false);
   await page.getByRole('button', { name: 'Se reconnecter' }).click();
   await expect(page).toHaveURL(/\/login\/$/);
 

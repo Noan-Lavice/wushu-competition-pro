@@ -231,9 +231,9 @@ function HistoryTable({
         ) : (
           backups.map((b) => (
             <TableRow key={b.id} data-testid="backup-row">
-              <TableCell className="whitespace-nowrap">
-                <div className="font-medium">{formatDateTime(b.startedAt)}</div>
-                <div className="font-mono text-[11px] text-muted-foreground" title={`${b.directory}`}>
+              <TableCell>
+                <div className="whitespace-nowrap font-medium">{formatDateTime(b.startedAt)}</div>
+                <div className="max-w-72 break-all font-mono text-[11px] text-muted-foreground" title={`${b.directory}`}>
                   {b.fileName}
                 </div>
               </TableCell>
