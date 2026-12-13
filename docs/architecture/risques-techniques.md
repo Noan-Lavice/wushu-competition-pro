@@ -17,9 +17,9 @@ appareils entre eux (« isolation AP », réseau invité).
   synchronisation visible sur chaque écran ; testé avec coupures et réponses
   perdues (appareil simulé contre le vrai serveur, et dans un navigateur).
 * **À faire** : essais sur de vrais appareils avec le Wi-Fi de la salle
-  (avant la première compétition) ; recommandation matérielle (routeur dédié, 5 GHz, PC
-  organisateur en Ethernet) dans le guide réseau (phase 7) ; tests de charge
-  avec le nombre réel d'appareils (phase 6).
+  (avant la première compétition) ; tests de charge avec le nombre réel
+  d'appareils. Recommandation matérielle (routeur dédié, 5 GHz, PC serveur en
+  Ethernet) faite dans le guide « Réseau Wi-Fi » (phase 7).
 
 ## 2. Saisies concurrentes et doublons (impact : très élevé)
 
@@ -63,21 +63,29 @@ Panne, mise à jour Windows forcée, batterie vide.
 
 * **Fait** : toutes les données sont dans PostgreSQL (transactions, journal) ;
   rien n'est gardé seulement en mémoire, à part le limiteur de connexions.
-* **À faire** : sauvegardes automatiques et vérifiées, restauration guidée
-  (phase 7) ; procédure « PC de secours » ; recommandations (onduleur, mises
-  à jour Windows suspendues pendant l'événement).
+* **Fait (phase 7)** : sauvegardes automatiques (30 min par défaut) avec
+  copie sur un second dossier (clé USB), vérification par restauration
+  d'essai, restauration réelle avec retour arrière, procédure « panne du PC
+  serveur » dans le guide.
+* **À faire** : répétition de la procédure de secours sur deux vrais PC ;
+  recommandations matérielles (onduleur, mises à jour Windows suspendues
+  pendant l'événement).
 
 ## 6. HTTP en clair sur le réseau local (impact : moyen)
 
-Le serveur fonctionne en HTTP. Sur un réseau Wi-Fi partagé, un tiers
-connecté au même réseau pourrait intercepter le trafic.
+Le serveur répond en HTTP et en HTTPS. En HTTP, sur un réseau Wi-Fi partagé,
+un tiers connecté au même réseau pourrait intercepter le trafic.
 
 * **Fait** : cookie `httpOnly`, jetons stockés sous forme d'empreinte,
   protection CSRF, sessions révocables ; option `SESSION_COOKIE_SECURE` prête
   pour HTTPS.
-* **À faire** : HTTPS local avec un certificat propre à l'installation et
-  installation de ce certificat sur les appareils (phase 7). En attendant,
-  utiliser un réseau Wi-Fi **protégé par mot de passe et réservé à
+* **Fait (phase 7)** : HTTPS local (port 4443) avec une autorité propre à
+  l'installation, procédure de confiance par système sur `/certificat/`,
+  empreinte à comparer ; cookie `Secure` en HTTPS.
+* **Reste** : HTTP toujours disponible (téléviseurs) ; l'application mobile
+  se connecte en HTTP (HTTPS avec autorité utilisateur non essayé sous
+  Android) ; procédures de confiance non essayées sur de vrais appareils.
+  Utiliser un Wi-Fi **protégé par mot de passe et réservé à
   l'organisation**.
 
 ## 7. Installation des applications mobiles sans Internet (impact : moyen)
@@ -106,10 +114,11 @@ antivirus parfois bloquant.
 * **Fait** : un seul processus Node.js et un seul port ; mots de passe hachés
   avec une bibliothèque précompilée (aucun outil de compilation à installer) ;
   guide d'installation manuelle.
-* **À faire** : installateur Windows (PostgreSQL inclus, service, règle de
-  pare-feu, raccourcis) en phase 7. **Les étapes Windows n'ont pas encore été
-  exécutées sur un vrai poste Windows** : les tests de la phase 1 ont tourné
-  sous Linux.
+* **Fait (phase 7)** : installateur Windows (Node.js et PostgreSQL inclus,
+  règle de pare-feu, raccourcis, sans service), essayé automatiquement sur un
+  runner Windows de GitHub Actions.
+* **À faire** : essai sur un vrai PC d'organisateur (assistant graphique,
+  antivirus tiers, PC sans redistribuable Visual C++, Windows 10).
 
 ## 9. Données personnelles et RGPD (impact : moyen)
 
@@ -119,9 +128,11 @@ certificats).
 * **Fait** : données uniquement locales ; permissions dédiées
   (`athletes.personal_data`, `athletes.anonymize`, `data.export`) ;
   champs d'anonymisation prévus dans le schéma ; journal d'audit.
-* **À faire** : écrans d'anonymisation et d'export, durée de conservation
-  configurable, mention d'information (phase 2 et phase 7). La base légale et
-  les durées de conservation sont à définir par l'organisation.
+* **Fait** : anonymisation d'un athlète (phase 2), export JSON d'une
+  compétition sans secrets (phase 7).
+* **À faire** : durée de conservation configurable et purge, mention
+  d'information. La base légale et les durées de conservation sont à définir
+  par l'organisation.
 
 ## 10. Versions récentes des bibliothèques (impact : faible à moyen)
 

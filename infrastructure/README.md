@@ -2,9 +2,9 @@
 
 | Dossier | Contenu | État |
 |---|---|---|
+| `windows/` | **Installateur Windows** : construction du paquet (Node.js et PostgreSQL embarqués), installateur Inno Setup, scripts de démarrage / arrêt, essai automatique | Construit et essayé sur un runner Windows de GitHub Actions (workflow « Installateur Windows ») ; voir [windows/README.md](windows/README.md) |
 | `docker/compose.yaml` | PostgreSQL 16 pour le **développement** (facultatif) | Fichier validé (`docker compose config`), pas exécuté ici |
-| `scripts/demarrer-serveur.cmd` / `.ps1` | Démarrage sur le PC organisateur : vérifications, migrations, serveur | Écrit, **pas encore testé sous Windows** |
-| `installer/` | Installateur Windows (PostgreSQL, service, pare-feu, raccourcis) | Phase 7 |
+| `scripts/demarrer-serveur.cmd` / `.ps1` | Démarrage d'une **installation manuelle** (code source, voir `docs/installation/installation-manuelle.md`) | Écrit, pas testé sous Windows |
 
-Le PC organisateur n'a pas besoin de Docker : PostgreSQL s'installe
-directement sous Windows (voir `docs/installation/installation-windows.md`).
+Le PC de la compétition n'a besoin ni de Docker ni d'outils de
+développement : l'installateur fournit tout.

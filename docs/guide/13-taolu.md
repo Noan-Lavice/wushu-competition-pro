@@ -1,10 +1,10 @@
-# Utiliser le module Taolu et les résultats
+# Taolu : passages, notes et classements
 
 Ce guide suit le déroulement d'une épreuve de Taolu : règles de notation,
 ordre de passage, programme des aires, jury, puis chaque passage (table,
 juges, juge-arbitre, direction de compétition) jusqu'à la publication du
 classement et son impression. Il suppose la compétition préparée (catégories
-Taolu, inscriptions validées) : voir [Préparer une compétition](preparer-une-competition.md).
+Taolu, inscriptions validées) : voir [Créer une compétition](08-creer-une-competition.md) et [Inscrire les athlètes](09-inscrire-les-athletes.md).
 
 > Le logiciel ne contient **aucune règle officielle**. Le nombre de juges, les
 > groupes A / B / C, les notes, les déductions, les arrondis et les critères

@@ -1,9 +1,10 @@
-# Installation sur le PC organisateur (Windows 10 / 11)
+# Installation manuelle (développeurs)
 
-> **État : installation manuelle.** L'installateur Windows automatique est
-> prévu en phase 7. Cette procédure a été vérifiée sous Linux (mêmes commandes
-> pnpm et Prisma) ; **elle n'a pas encore été exécutée sur un poste Windows**.
-> Merci de signaler toute étape qui diffère.
+> Pour installer le logiciel sur le PC d'une compétition, utilisez
+> l'**installateur Windows** : voir [Installation sous Windows](../guide/02-installation-windows.md).
+> Cette page décrit l'installation à partir du code source, avec Node.js et
+> PostgreSQL installés à part : utile pour développer ou pour dépanner.
+> Elle n'a pas été exécutée sur un poste Windows (vérifiée sous Linux).
 
 Durée : environ 20 minutes, avec Internet pour les téléchargements. Une fois
 installé, le logiciel fonctionne **sans Internet**.
@@ -127,9 +128,8 @@ pnpm db:seed      # resynchronise les permissions et rôles système
 pnpm start
 ```
 
-Faites une copie de la base avant toute mise à jour (outil de sauvegarde
-intégré en phase 7 ; en attendant : `pg_dump`, voir
-[../network/reseau-local.md](../network/reseau-local.md#sauvegarde-manuelle)).
+Faites une sauvegarde avant toute mise à jour (page **Sauvegardes**, voir
+[Sauvegarde et restauration](../guide/16-sauvegarde-restauration.md)).
 
 ## En cas de problème
 

@@ -1,9 +1,9 @@
-# Utiliser le module Sanda
+# Sanda : combats
 
 Ce guide suit le déroulement d'un tournoi de Sanda : règles de combat, tirage,
 programme des aires, jury, puis chaque combat (table, arbitre, juges) jusqu'à
 la publication du résultat. Il suppose la compétition préparée (catégories,
-inscriptions validées, pesées) : voir [Préparer une compétition](preparer-une-competition.md).
+inscriptions validées, pesées) : voir [Créer une compétition](08-creer-une-competition.md) et [Inscrire les athlètes](09-inscrire-les-athletes.md).
 
 > Le logiciel ne contient **aucune règle officielle**. Toutes les valeurs
 > (durées, points, pénalités, départages) viennent de la version de règlement

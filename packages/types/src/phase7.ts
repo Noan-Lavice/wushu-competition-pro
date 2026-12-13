@@ -131,6 +131,9 @@ export interface FirewallStatusDto {
   checked: boolean;
   /** Règle « Wushu Competition Pro » présente dans le pare-feu Windows. */
   ruleFound: boolean | null;
+  ruleEnabled: boolean | null;
+  /** Profils couverts par la règle : Domain, Private, Public. */
+  ruleProfiles: string[];
   /** Profils des réseaux connectés (Public / Private / DomainAuthenticated). */
   networkProfiles: { name: string; category: string }[];
   message: string | null;
