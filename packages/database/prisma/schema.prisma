@@ -272,6 +272,7 @@ enum BackupType {
   MANUAL
   AUTOMATIC
   PRE_RESTORE
+  IMPORTED
 }
 
 enum BackupScope {
@@ -330,40 +331,40 @@ model User {
   createdBy    User?  @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   createdUsers User[] @relation("UserCreatedBy")
 
-  roles                  UserRole[]         @relation("UserRoleUser")
-  grantedRoles           UserRole[]         @relation("UserRoleGrantedBy")
+  roles                  UserRole[]             @relation("UserRoleUser")
+  grantedRoles           UserRole[]             @relation("UserRoleGrantedBy")
   sessions               Session[]
   loginEvents            LoginEvent[]
   auditLogs              AuditLog[]
   referees               Referee[]
   judges                 Judge[]
   arenaAssignments       ArenaAssignment[]
-  weighIns               WeighIn[]          @relation("WeighInOfficer")
-  weighInAuthorizations  WeighIn[]          @relation("WeighInAuthorizedBy")
-  scoreEvents            ScoreEvent[]       @relation("ScoreEventAuthor")
-  validatedScoreEvents   ScoreEvent[]       @relation("ScoreEventValidator")
+  weighIns               WeighIn[]              @relation("WeighInOfficer")
+  weighInAuthorizations  WeighIn[]              @relation("WeighInAuthorizedBy")
+  scoreEvents            ScoreEvent[]           @relation("ScoreEventAuthor")
+  validatedScoreEvents   ScoreEvent[]           @relation("ScoreEventValidator")
   penalties              Penalty[]
-  validatedMatches       Match[]            @relation("MatchValidatedBy")
-  validatedPerformances  TaoluPerformance[] @relation("PerformanceValidatedBy")
+  validatedMatches       Match[]                @relation("MatchValidatedBy")
+  validatedPerformances  TaoluPerformance[]     @relation("PerformanceValidatedBy")
   deductions             Deduction[]
-  createdRuleVersions    RuleVersion[]      @relation("RuleVersionCreatedBy")
-  validatedRuleVersions  RuleVersion[]      @relation("RuleVersionValidatedBy")
-  authorizedDevices      Device[]           @relation("DeviceAuthorizedBy")
-  revokedDevices         Device[]           @relation("DeviceRevokedBy")
+  createdRuleVersions    RuleVersion[]          @relation("RuleVersionCreatedBy")
+  validatedRuleVersions  RuleVersion[]          @relation("RuleVersionValidatedBy")
+  authorizedDevices      Device[]               @relation("DeviceAuthorizedBy")
+  revokedDevices         Device[]               @relation("DeviceRevokedBy")
   pairingSessions        PairingSession[]
   syncEvents             SyncEvent[]
   backups                Backup[]
-  createdRegistrations   Registration[]     @relation("RegistrationCreatedBy")
-  validatedRegistrations Registration[]     @relation("RegistrationValidatedBy")
+  createdRegistrations   Registration[]         @relation("RegistrationCreatedBy")
+  validatedRegistrations Registration[]         @relation("RegistrationValidatedBy")
   resultRevisions        ResultRevision[]
   matchClockEvents       MatchClockEvent[]
   createdCompetitions    Competition[]
   uploadedDocuments      AthleteDocument[]
   drawnBrackets          Bracket[]
-  startOrders            Category[]         @relation("CategoryStartOrderBy")
-  judgeScores            JudgeScore[]       @relation("JudgeScoreAuthor")
-  reviewedJudgeScores    JudgeScore[]       @relation("JudgeScoreReviewer")
-  cancelledDeductions    Deduction[]        @relation("DeductionCancelledBy")
+  startOrders            Category[]             @relation("CategoryStartOrderBy")
+  judgeScores            JudgeScore[]           @relation("JudgeScoreAuthor")
+  reviewedJudgeScores    JudgeScore[]           @relation("JudgeScoreReviewer")
+  cancelledDeductions    Deduction[]            @relation("DeductionCancelledBy")
   publishedRankings      Ranking[]
   createdDisplays        PublicDisplaySetting[] @relation("DisplayCreatedBy")
 
@@ -920,16 +921,16 @@ model WeighIn {
 // -----------------------------------------------------------------------------
 
 model Arena {
-  id            String      @id @default(uuid(7)) @db.Uuid
-  competitionId String      @map("competition_id") @db.Uuid
-  number        Int
-  name          String      @db.VarChar(80)
-  status        ArenaStatus @default(ACTIVE)
-  color         String?     @db.VarChar(20)
+  id             String      @id @default(uuid(7)) @db.Uuid
+  competitionId  String      @map("competition_id") @db.Uuid
+  number         Int
+  name           String      @db.VarChar(80)
+  status         ArenaStatus @default(ACTIVE)
+  color          String?     @db.VarChar(20)
   /// Heure de début prévue du programme de l'aire (calcul des horaires et des retards, phase 6).
-  plannedStartAt DateTime?  @map("planned_start_at") @db.Timestamptz(3)
-  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  plannedStartAt DateTime?   @map("planned_start_at") @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   competition      Competition            @relation(fields: [competitionId], references: [id], onDelete: Cascade)
   userRoles        UserRole[]
@@ -1530,25 +1531,33 @@ model SyncEvent {
 // -----------------------------------------------------------------------------
 
 model Backup {
-  id             String       @id @default(uuid(7)) @db.Uuid
-  type           BackupType
-  scope          BackupScope
-  competitionId  String?      @map("competition_id") @db.Uuid
-  status         BackupStatus @default(RUNNING)
-  directory      String       @db.VarChar(500)
-  fileName       String       @map("file_name") @db.VarChar(255)
-  sizeBytes      BigInt?      @map("size_bytes")
-  checksumSha256 String?      @map("checksum_sha256") @db.Char(64)
-  schemaVersion  String?      @map("schema_version") @db.VarChar(100)
-  startedAt      DateTime     @default(now()) @map("started_at") @db.Timestamptz(3)
-  finishedAt     DateTime?    @map("finished_at") @db.Timestamptz(3)
-  verifiedAt     DateTime?    @map("verified_at") @db.Timestamptz(3)
-  error          String?
-  createdById    String?      @map("created_by_id") @db.Uuid
+  id              String       @id @default(uuid(7)) @db.Uuid
+  type            BackupType
+  scope           BackupScope
+  competitionId   String?      @map("competition_id") @db.Uuid
+  status          BackupStatus @default(RUNNING)
+  directory       String       @db.VarChar(500)
+  fileName        String       @map("file_name") @db.VarChar(255)
+  sizeBytes       BigInt?      @map("size_bytes")
+  checksumSha256  String?      @map("checksum_sha256") @db.Char(64)
+  schemaVersion   String?      @map("schema_version") @db.VarChar(100)
+  /// Version du logiciel qui a produit la sauvegarde.
+  appVersion      String?      @map("app_version") @db.VarChar(40)
+  /// Nom de la compétition au moment de l'export (conservé si elle est supprimée).
+  competitionName String?      @map("competition_name") @db.VarChar(200)
+  /// Copie supplémentaire (clé USB, dossier réseau) : chemin du fichier copié ou erreur.
+  copiedTo        String?      @map("copied_to") @db.VarChar(700)
+  copyError       String?      @map("copy_error")
+  startedAt       DateTime     @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt      DateTime?    @map("finished_at") @db.Timestamptz(3)
+  verifiedAt      DateTime?    @map("verified_at") @db.Timestamptz(3)
+  error           String?
+  createdById     String?      @map("created_by_id") @db.Uuid
 
   competition Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
   createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
+  @@unique([directory, fileName])
   @@index([startedAt])
   @@map("backups")
 }

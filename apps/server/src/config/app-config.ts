@@ -35,6 +35,14 @@ const envSchema = z.object({
   DATA_DIR: z.string().default('./data'),
   WEB_DIST_DIR: z.string().optional(),
   DISPLAY_DIST_DIR: z.string().optional(),
+  /** Dossier des sauvegardes par défaut (modifiable ensuite depuis la page Sauvegardes). */
+  BACKUP_DIR: z.string().optional(),
+  /** Dossier des outils PostgreSQL (pg_dump, pg_restore). Vide : recherche dans le PATH. */
+  PG_BIN_DIR: z.string().optional(),
+  /** Sauvegardes automatiques : « false » pour couper le planificateur (désactivé en test). */
+  BACKUP_SCHEDULER: z.enum(['true', 'false', '1', '0', '']).optional(),
+  /** Applique les migrations manquantes au démarrage (paquet installé). */
+  MIGRATE_ON_START: booleanFromEnv,
   LOG_SQL: booleanFromEnv,
 });
 
@@ -60,6 +68,14 @@ export interface AppConfig {
   webDistDir: string;
   /** Dossier de l'application des écrans publics exportée (servie sous /ecran). */
   displayDistDir: string;
+  backups: {
+    /** Dossier par défaut, avant tout réglage depuis l'interface. */
+    defaultDirectory: string;
+    /** Dossier des outils PostgreSQL, ou null pour le PATH. */
+    pgBinDir: string | null;
+    schedulerEnabled: boolean;
+  };
+  migrateOnStart: boolean;
   logSql: boolean;
 }
 
@@ -104,6 +120,17 @@ export function loadAppConfig(overrides: Record<string, string | undefined> = {}
     dataDir: resolveFromRoot(env.DATA_DIR),
     webDistDir: resolveFromRoot(env.WEB_DIST_DIR ?? 'apps/web/out'),
     displayDistDir: resolveFromRoot(env.DISPLAY_DIST_DIR ?? 'apps/public-display/out'),
+    backups: {
+      defaultDirectory: env.BACKUP_DIR
+        ? resolveFromRoot(env.BACKUP_DIR)
+        : resolve(resolveFromRoot(env.DATA_DIR), 'sauvegardes'),
+      pgBinDir: env.PG_BIN_DIR ? resolveFromRoot(env.PG_BIN_DIR) : null,
+      schedulerEnabled:
+        env.BACKUP_SCHEDULER === undefined || env.BACKUP_SCHEDULER === ''
+          ? env.NODE_ENV !== 'test'
+          : env.BACKUP_SCHEDULER === 'true' || env.BACKUP_SCHEDULER === '1',
+    },
+    migrateOnStart: env.MIGRATE_ON_START,
     logSql: env.LOG_SQL,
   };
 }

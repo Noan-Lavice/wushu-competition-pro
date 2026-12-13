@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { AthletesModule } from './athletes/athletes.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BackupsModule } from './backups/backups.module.js';
 import { BoardModule } from './board/board.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
 import { ClubsModule } from './clubs/clubs.module.js';
@@ -11,6 +12,7 @@ import { ConfigModule } from './config/config.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DevicesModule } from './devices/devices.module.js';
 import { DisplaysModule } from './displays/displays.module.js';
+import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { RegistrationsModule } from './registrations/registrations.module.js';
@@ -31,6 +33,7 @@ export class AppModule {
       imports: [
         ConfigModule.forRoot(config),
         PrismaModule,
+        MaintenanceModule,
         AuditModule,
         AuthModule,
         RealtimeModule,
@@ -51,6 +54,7 @@ export class AppModule {
         SyncModule,
         BoardModule,
         DisplaysModule,
+        BackupsModule,
       ],
     };
   }

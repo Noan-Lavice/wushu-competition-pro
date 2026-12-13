@@ -19,7 +19,7 @@ packages/database/src/generated/
 
 # Données locales de l'organisateur
 data/
-backups/
+/backups/
 uploads/
 *.dump
 
