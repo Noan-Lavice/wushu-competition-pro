@@ -94,14 +94,22 @@ son auteur ; `arena_assignments` reçoit le groupe de juges (`panel_group`) ;
 | `pairing_sessions` | QR codes d'appairage : jeton haché, compétition / aire, nombre d'utilisations, expiration, annulation (phase 5) |
 | `sync_events` | Saisies reçues des appareils, une ligne par `client_event_id` (unique) : appareil, auteur, sort (`RECEIVED` pendant le traitement, puis `APPLIED`, `DUPLICATE`, `CONFLICT` ou `REJECTED`), motif (phase 5) |
 | `backups` | Sauvegardes réalisées et vérifiées |
-| `public_display_settings` | Configuration des écrans publics |
+| `public_display_settings` | Écrans publics : contenu (`SANDA`, `TAOLU`, `GENERAL`), aire, réglages d'affichage (JSON), empreinte SHA-256 du jeton du lien et sa date, actif, dernière lecture et adresse, auteur (phase 6) |
 
 La phase 5 utilise `devices`, `pairing_sessions` et `sync_events` telles
-qu'elles avaient été créées en phase 1 (aucune migration nouvelle). Les
-tables `backups` et `public_display_settings` (phases 6 et 7) sont **créées
-dès maintenant** pour stabiliser le schéma, mais **aucun écran ni aucune
-route ne les utilise encore**. Leur structure sera revue au début de leur
-phase et ajustée par une nouvelle migration si nécessaire.
+qu'elles avaient été créées en phase 1 (aucune migration nouvelle).
+
+La migration `20261213120000_phase6_arenas_displays` (phase 6) ajoute
+`arenas.planned_start_at` (heure de début prévue du programme d'une aire),
+complète `public_display_settings` (`token_created_at`, `last_seen_at`,
+`last_ip`, `created_by_id`) et impose qu'un écran général ne désigne aucune
+aire (`CHECK`). Les durées estimées des horaires sont rangées dans
+`competition_settings` (clé `planning`) ; les horaires prévus dans
+`matches.scheduled_at` et `taolu_performances.scheduled_at` (colonnes de la
+phase 1). La colonne `public_display_settings.device_id` n'est pas utilisée.
+
+La table `backups` (phase 7) est **créée dès la phase 1** pour stabiliser le
+schéma, mais **aucun écran ni aucune route ne l'utilise encore**.
 
 ## Règles d'intégrité garanties par PostgreSQL
 

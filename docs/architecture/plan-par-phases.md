@@ -62,7 +62,7 @@ Conception : [module-taolu.md](module-taolu.md).
 * Fonctionnement hors connexion : file SQLite, renvoi automatique, aucune
   saisie perdue ni comptée deux fois.
 
-Rapport : [../rapports/phase-5.md](../rapports/phase-5.md) — développée et testée dans un navigateur, en attente de validation.
+Rapport : [../rapports/phase-5.md](../rapports/phase-5.md) — fusionnée (PR #5).
 Conception : [module-mobile.md](module-mobile.md). La pesée sur mobile et les
 essais sur de vrais appareils restent à faire.
 
@@ -72,6 +72,10 @@ essais sur de vrais appareils restent à faire.
 * Écrans publics par aire et écran général (programme, combat en cours,
   scores, résultats), en lecture seule.
 * Tests de charge avec le nombre d'appareils visé.
+
+Rapport : [../rapports/phase-6.md](../rapports/phase-6.md) — développée et testée dans un navigateur, en attente de validation.
+Conception : [module-aires-et-ecrans.md](module-aires-et-ecrans.md). Essais
+sur de vrais téléviseurs et charge sur le Wi-Fi d'une salle restant à faire.
 
 ## Phase 7 — Mise en production
 

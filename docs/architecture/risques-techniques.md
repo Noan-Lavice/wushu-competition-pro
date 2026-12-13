@@ -137,5 +137,11 @@ d'expérience, changements possibles.
 
 Dix écrans qui reçoivent chaque point en temps réel.
 
-* **À faire** : salles Socket.IO par aire et par écran, messages minimaux,
-  test de charge (phase 6).
+* **Fait (phase 6)** : salles Socket.IO par écran, compétition et aire ;
+  événements réduits à des identifiants, chaque écran relit sa vue publique
+  (regroupement des relectures côté écran et côté serveur) ; test
+  d'intégration avec 40 écrans prévenus en même temps : relecture en ~150 ms
+  (médiane), ~200–230 ms au plus, sur la machine de développement.
+* **À vérifier** : même essai sur le PC organisateur réel et le Wi-Fi de la
+  salle, avec de vrais téléviseurs (navigateurs intégrés parfois lents ou
+  anciens).
