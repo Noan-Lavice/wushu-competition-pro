@@ -166,6 +166,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: apps/mobile/app.json
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8
         with:
           path: out
@@ -173,16 +177,18 @@ jobs:
       - name: Version
         id: version
         run: |
-          echo "tag=mobile-v0.5.0-essai.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          version=$(jq -r .expo.version apps/mobile/app.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=mobile-v$version-essai.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
           ls -la out
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: Application mobile 0.5.0 — essai ${{ github.run_number }}
+          name: Application mobile ${{ steps.version.outputs.version }} — essai ${{ github.run_number }}
           prerelease: true
           body: |
-            Application mobile des officiels, version 0.5.0 (construction ${{ github.run_number }}, commit ${{ github.sha }}).
+            Application mobile des officiels, version ${{ steps.version.outputs.version }} (construction ${{ github.run_number }}, commit ${{ github.sha }}).
 
             **Pas encore essayée sur de vrais téléphones ou tablettes** : à réserver aux essais.
 
