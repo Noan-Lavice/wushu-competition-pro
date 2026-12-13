@@ -28,6 +28,11 @@ if ! adb shell pidof "$PACKAGE" > /dev/null; then
   grep -E "FATAL|AndroidRuntime|ReactNativeJS" "$OUT/android-logcat.txt" | tail -40 || true
   exit 1
 fi
+if grep -q "\[wcp\] Démarrage impossible" "$OUT/android-logcat.txt"; then
+  echo "L'application affiche « Démarrage impossible »."
+  grep "\[wcp\]" "$OUT/android-logcat.txt" | tail -5
+  exit 1
+fi
 if ! grep -q "Nom de l" "$OUT/android-ecran.xml"; then
   echo "L'écran d'appairage n'est pas apparu."
   grep -E "ReactNativeJS|FATAL" "$OUT/android-logcat.txt" | tail -40 || true

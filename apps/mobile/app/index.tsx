@@ -7,17 +7,17 @@ export default function Index() {
   const { ready, startupError, config, session } = useAppState();
   if (!ready) {
     return (
-      <Screen>
+      <Screen noHeader>
         <Loading label="Ouverture de la base locale…" />
       </Screen>
     );
   }
   if (startupError) {
     return (
-      <Screen>
+      <Screen noHeader>
         <Title>Wushu Competition Pro</Title>
         <Banner tone="danger" title="Démarrage impossible">
-          {`La base locale de l'application n'a pas pu être ouverte : ${startupError}`}
+          {`Les données locales de l'application (base et stockage sécurisé) n'ont pas pu être ouvertes : ${startupError}`}
         </Banner>
       </Screen>
     );
