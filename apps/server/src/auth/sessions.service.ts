@@ -42,6 +42,7 @@ export class SessionsService {
     client: SessionClient,
     meta: RequestMeta,
     tx?: Prisma.TransactionClient,
+    deviceId: string | null = null,
   ): Promise<{ token: string; session: { id: string; expiresAt: Date } }> {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + this.config.session.absoluteTimeoutMs);
@@ -50,6 +51,7 @@ export class SessionsService {
         userId,
         tokenHash: hashToken(token),
         client,
+        deviceId,
         ip: meta.ip,
         userAgent: meta.userAgent,
         expiresAt,

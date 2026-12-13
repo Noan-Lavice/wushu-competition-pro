@@ -16,6 +16,7 @@ import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthContext, AuthenticatedUser } from './auth.types.js';
+import { deviceForLogin } from './device-auth.js';
 import { GrantsService } from './grants.service.js';
 import { SessionsService } from './sessions.service.js';
 
@@ -57,11 +58,14 @@ export class AuthService implements OnModuleInit {
 
   async login(input: LoginInput, meta: RequestMeta): Promise<{ response: LoginResponseDto; token: string }> {
     const username = input.username;
+    // Application mobile : seul un appareil appairé et autorisé reçoit un jeton.
+    const device = input.client === 'device' ? await deviceForLogin(this.prisma, input.deviceSecret) : null;
+    const deviceId = device?.id ?? null;
     const user = await this.prisma.db.user.findUnique({ where: { username } });
 
     const fail = async (reason: string, userId: string | null, status = HttpStatus.UNAUTHORIZED, message = INVALID_CREDENTIALS) => {
       await this.prisma.db.loginEvent.create({
-        data: { username, userId, success: false, reason, ip: meta.ip, userAgent: meta.userAgent },
+        data: { username, userId, success: false, reason, ip: meta.ip, userAgent: meta.userAgent, deviceId },
       });
       throw new HttpException(message, status);
     };
@@ -118,10 +122,13 @@ export class AuthService implements OnModuleInit {
           ...(newHash ? { passwordHash: newHash } : {}),
         },
       });
-      const created = await this.sessions.create(user.id, client, meta, tx);
+      const created = await this.sessions.create(user.id, client, meta, tx, deviceId);
       await tx.loginEvent.create({
-        data: { username, userId: user.id, success: true, ip: meta.ip, userAgent: meta.userAgent },
+        data: { username, userId: user.id, success: true, ip: meta.ip, userAgent: meta.userAgent, deviceId },
       });
+      if (deviceId) {
+        await tx.device.update({ where: { id: deviceId }, data: { lastSeenAt: now, ...(meta.ip ? { lastIp: meta.ip } : {}) } });
+      }
       return { ...created, updatedUser };
     });
 

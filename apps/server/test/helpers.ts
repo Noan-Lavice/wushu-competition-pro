@@ -70,6 +70,35 @@ export async function loginAdmin(ctx: TestContext) {
   return a;
 }
 
+/**
+ * Appareil appairé par QR code (comme l'application mobile) : renvoie son
+ * secret, nécessaire pour connecter un officiel avec `client: 'device'`.
+ */
+export async function pairDevice(
+  ctx: TestContext,
+  admin: ReturnType<typeof agent>,
+  name = 'Tablette de test',
+): Promise<{ deviceId: string; deviceSecret: string }> {
+  const created = await admin.post('/api/devices/pairing-sessions').set(CSRF).send({ maxUses: 1, validityMinutes: 5 });
+  if (created.status !== 201) throw new Error(`QR code d'appairage impossible : ${created.status} ${JSON.stringify(created.body)}`);
+  const paired = await request(ctx.app.getHttpServer())
+    .post('/api/devices/pair')
+    .set(CSRF)
+    .send({ pairingToken: created.body.payload.t, name, platform: 'ANDROID', kind: 'TABLET', appVersion: 'test' });
+  if (paired.status !== 201) throw new Error(`Appairage impossible : ${paired.status} ${JSON.stringify(paired.body)}`);
+  return { deviceId: paired.body.deviceId, deviceSecret: paired.body.deviceSecret };
+}
+
+/** Connexion d'un officiel sur un appareil appairé : jeton Bearer. */
+export async function deviceLogin(ctx: TestContext, username: string, password: string, deviceSecret: string) {
+  const res = await request(ctx.app.getHttpServer())
+    .post('/api/auth/login')
+    .set(CSRF)
+    .send({ username, password, client: 'device', deviceSecret });
+  if (res.status !== 200) throw new Error(`Connexion sur l'appareil impossible : ${res.status} ${JSON.stringify(res.body)}`);
+  return { token: res.body.token as string, sessionId: res.body.session.id as string };
+}
+
 let counter = 0;
 export function uniqueName(prefix: string): string {
   counter += 1;

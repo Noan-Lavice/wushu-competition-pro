@@ -3,7 +3,7 @@ import type { TimeSyncResponse } from '@wcp/types';
 import { io, type Socket } from 'socket.io-client';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createUser, CSRF, login, loginAdmin, startTestApp, type TestContext, uniqueName } from './helpers.js';
+import { createUser, CSRF, deviceLogin, login, loginAdmin, pairDevice, startTestApp, type TestContext, uniqueName } from './helpers.js';
 
 function connect(ctx: TestContext, token?: string): Socket {
   return io(`${ctx.baseUrl}${REALTIME_NAMESPACE}`, {
@@ -24,12 +24,9 @@ function waitFor<T>(socket: Socket, event: string, timeoutMs = 5000): Promise<T>
   });
 }
 
+let deviceSecret = '';
 async function deviceToken(ctx: TestContext, username: string): Promise<{ token: string; sessionId: string }> {
-  const res = await request(ctx.app.getHttpServer())
-    .post('/api/auth/login')
-    .set(CSRF)
-    .send({ username, password: 'Officiel2026Wushu', client: 'device' });
-  return { token: res.body.token, sessionId: res.body.session.id };
+  return deviceLogin(ctx, username, 'Officiel2026Wushu', deviceSecret);
 }
 
 describe('Temps réel (Socket.IO)', () => {
@@ -41,6 +38,7 @@ describe('Temps réel (Socket.IO)', () => {
     const admin = await loginAdmin(ctx);
     username = uniqueName('temps');
     await createUser(admin, username);
+    ({ deviceSecret } = await pairDevice(ctx, admin));
   });
   afterAll(async () => {
     await ctx.close();

@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Wushu Competition Pro",
+    "slug": "wushu-competition-pro",
+    "scheme": "wushucp",
+    "version": "0.5.0",
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
+    "platforms": ["android", "ios", "web"],
+    "backgroundColor": "#0f172a",
+    "ios": {
+      "bundleIdentifier": "com.wushucompetitionpro.officiels",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "L'application se connecte au serveur de la compétition sur le réseau Wi-Fi de la salle.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.wushucompetitionpro.officiels",
+      "versionCode": 1,
+      "permissions": ["android.permission.CAMERA", "android.permission.ACCESS_NETWORK_STATE", "android.permission.VIBRATE"],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "La caméra sert uniquement à scanner le QR code d'appairage affiché par le serveur de la compétition.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "expo-secure-store",
+      "expo-system-ui",
+      "expo-sqlite"
+    ]
+  }
+}

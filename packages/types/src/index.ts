@@ -127,11 +127,18 @@ export interface DeviceDto {
   platform: string;
   kind: string;
   status: DeviceStatus;
+  appVersion: string | null;
+  competitionName: string | null;
+  arenaName: string | null;
+  /** Appairé par QR code (sinon : enregistré à la main, à autoriser). */
+  paired: boolean;
+  activeSessions: number;
   lastSeenAt: string | null;
   lastIp: string | null;
   createdAt: string;
   authorizedAt: string | null;
   revokedAt: string | null;
+  revokedReason: string | null;
 }
 
 export interface NetworkAddressDto {
@@ -162,6 +169,10 @@ export interface HealthDto {
   status: 'ok' | 'degraded';
   serverTime: string;
   database: 'up' | 'down';
+  /** Identifiant du serveur : l'application vérifie qu'elle parle au serveur appairé. */
+  serverId: string;
+  appName: string;
+  version: string;
 }
 
 /**
@@ -187,3 +198,4 @@ export interface TimeSyncResponse {
 export * from './phase2.js';
 export * from './phase3.js';
 export * from './phase4.js';
+export * from './phase5.js';

@@ -504,7 +504,16 @@ export class MatchLiveService implements OnApplicationBootstrap, OnModuleDestroy
       if (!type) throw new BadRequestException('Type d’événement inconnu du règlement de la compétition.');
       const clock = readClock(row);
       if (row.status !== 'IN_PROGRESS' || !clock || !['RUNNING', 'PAUSED'].includes(clock.phase) || clock.completedRounds >= clock.round) {
-        throw new ConflictException('Les événements se saisissent pendant un round (chronomètre en marche ou en pause).');
+        throw new ConflictException(
+          input.roundNumber
+            ? `Saisie arrivée après la fin du round ${input.roundNumber} : elle n’est pas comptée.`
+            : 'Les événements se saisissent pendant un round (chronomètre en marche ou en pause).',
+        );
+      }
+      if (input.roundNumber !== undefined && input.roundNumber !== clock.round) {
+        // Saisie faite pendant un round précédent et renvoyée après une coupure :
+        // elle ne doit pas être comptée dans le round en cours.
+        throw new ConflictException(`Saisie arrivée après la fin du round ${input.roundNumber} : elle n’est pas comptée.`);
       }
 
       let judgeSeat: number | null = null;

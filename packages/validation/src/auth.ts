@@ -26,15 +26,23 @@ export const usernameSchema = z
     message: "L'identifiant ne peut contenir que des lettres minuscules, chiffres, points, tirets",
   });
 
-export const loginSchema = z.object({
-  username: z.string().trim().toLowerCase().min(1, { message: 'Identifiant requis' }).max(50),
-  password: z.string().min(1, { message: 'Mot de passe requis' }).max(200),
-  /**
-   * `web` : la session est posée dans un cookie httpOnly.
-   * `device` : le jeton est renvoyé dans la réponse (application mobile, phase 5).
-   */
-  client: z.enum(['web', 'device']).default('web'),
-});
+export const loginSchema = z
+  .object({
+    username: z.string().trim().toLowerCase().min(1, { message: 'Identifiant requis' }).max(50),
+    password: z.string().min(1, { message: 'Mot de passe requis' }).max(200),
+    /**
+     * `web` : la session est posée dans un cookie httpOnly.
+     * `device` : le jeton est renvoyé dans la réponse (application mobile) ;
+     * l'appareil doit être appairé et autorisé (secret d'appareil).
+     */
+    client: z.enum(['web', 'device']).default('web'),
+    /** Secret remis à l'appareil lors de son appairage (client `device`). */
+    deviceSecret: z.string().trim().min(20).max(200).optional(),
+  })
+  .refine((v) => v.client !== 'device' || v.deviceSecret, {
+    message: 'Cet appareil doit d’abord être appairé au serveur',
+    path: ['deviceSecret'],
+  });
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
