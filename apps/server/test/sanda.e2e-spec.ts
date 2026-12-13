@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import request from 'supertest';
 import { REALTIME_EVENTS, REALTIME_NAMESPACE } from '@wcp/shared';
 import type { BracketDto, CategoryRankingDto, CompetitionRankingsDto, MatchStateDto, MatchSummaryDto } from '@wcp/types';
 import { io, type Socket } from 'socket.io-client';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type agent, CSRF, createUser, login, loginAdmin, startTestApp, type TestContext, uniqueName } from './helpers.js';
+import { type agent, CSRF, createUser, deviceLogin, login, loginAdmin, pairDevice, startTestApp, type TestContext, uniqueName } from './helpers.js';
 import { createAthlete, createCompetitionViaApi, createValidatedRuleVersion, TEST_SANDA_CONFIG } from './phase2-helpers.js';
 
 type Agent = ReturnType<typeof agent>;
@@ -382,9 +382,8 @@ describe('Module Sanda', () => {
 
   it('diffuse l’état du combat en temps réel aux appareils autorisés', async () => {
     poolMatch = (await matches()).find((m) => m.categoryId === m56)!;
-    const token = async (who: Role) =>
-      (await request(ctx.app.getHttpServer()).post('/api/auth/login').set(CSRF).send({ username: users[who].username, password: PASSWORD, client: 'device' })).body
-        .token as string;
+    const { deviceSecret } = await pairDevice(ctx, admin);
+    const token = async (who: Role) => (await deviceLogin(ctx, users[who].username, PASSWORD, deviceSecret)).token;
     const connect = (t: string): Socket =>
       io(`${ctx.baseUrl}${REALTIME_NAMESPACE}`, { transports: ['websocket'], auth: { token: t }, reconnection: false, forceNew: true });
 
@@ -411,6 +410,55 @@ describe('Module Sanda', () => {
     outsider.close();
   });
 
+  // --- Saisies d'un appareil mobile (file d'attente, phase 5) ---------------
+  let syncToken = '';
+  const sync = (token: string, events: object[]) =>
+    request(ctx.app.getHttpServer()).post('/api/sync/events').set('Authorization', `Bearer ${token}`).send({ events });
+  const sandaEvent = (clientEventId: string, type: string, roundNumber: number) => ({
+    kind: 'sanda.event',
+    clientEventId,
+    competitionId,
+    matchId: poolMatch.id,
+    clientCreatedAt: new Date().toISOString(),
+    payload: { type, corner: 'RED', roundNumber },
+  });
+
+  it('reçoit les saisies d’un appareil appairé sans doublon et refuse celles d’un autre round', async () => {
+    const tablet = await pairDevice(ctx, admin, 'Tablette juge 1');
+    syncToken = (await deviceLogin(ctx, users.j1.username, PASSWORD, tablet.deviceSecret)).token;
+    const id = randomUUID();
+    const first = await sync(syncToken, [sandaEvent(id, 'J1', 1)]);
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(first.body.results).toEqual([{ clientEventId: id, status: 'APPLIED', message: null }]);
+    // Réponse perdue, l'appareil renvoie : aucun doublon.
+    expect((await sync(syncToken, [sandaEvent(id, 'J1', 1)])).body.results[0].status).toBe('DUPLICATE');
+    const stored = await ctx.prisma.scoreEvent.findMany({ where: { clientEventId: id } });
+    expect(stored).toHaveLength(1);
+    expect(stored[0]!.deviceId).toBe(tablet.deviceId);
+
+    // Saisie faite pendant un autre round : refusée avec son motif, jamais comptée ailleurs.
+    const late = await sync(syncToken, [sandaEvent(randomUUID(), 'J1', 2)]);
+    expect(late.body.results[0]).toMatchObject({ status: 'CONFLICT', message: 'Saisie arrivée après la fin du round 2 : elle n’est pas comptée.' });
+
+    // Même identifiant envoyé par un autre appareil : refusé.
+    const other = await pairDevice(ctx, admin, 'Tablette juge 2');
+    const otherToken = (await deviceLogin(ctx, users.j2.username, PASSWORD, other.deviceSecret)).token;
+    expect((await sync(otherToken, [sandaEvent(id, 'J1', 1)])).body.results[0]).toMatchObject({
+      status: 'REJECTED',
+      message: 'Identifiant de saisie déjà utilisé par un autre appareil.',
+    });
+
+    // Un compte sans siège dans le jury : refusé (droits contrôlés comme en direct).
+    const outsiderToken = (await deviceLogin(ctx, users.norole.username, PASSWORD, other.deviceSecret)).token;
+    expect((await sync(outsiderToken, [sandaEvent(randomUUID(), 'J1', 1)])).body.results[0].status).toBe('REJECTED');
+
+    // Session web (sans appareil) : pas de synchronisation.
+    expect((await users.j1.agent.post('/api/sync/events').set(CSRF).send({ events: [sandaEvent(randomUUID(), 'J1', 1)] })).status).toBe(403);
+
+    const journal = await ctx.prisma.syncEvent.findMany({ where: { deviceId: tablet.deviceId }, orderBy: { receivedAt: 'asc' } });
+    expect(journal.map((j) => j.status)).toEqual(['APPLIED', 'CONFLICT']);
+  });
+
   it('termine le round à l’heure exacte, côté serveur, sans action de la table', async () => {
     await clock(users.table.agent, poolMatch.id, { action: 'PAUSE' }).expect(201);
     await clock(users.table.agent, poolMatch.id, { action: 'ADJUST', elapsedMs: 59_700 }).expect(201);
@@ -423,6 +471,12 @@ describe('Module Sanda', () => {
     // Le repos (5 s) se termine aussi tout seul.
     await sleep(5_300);
     expect((await state(poolMatch.id)).clock).toMatchObject({ phase: 'READY', round: 2 });
+  });
+
+  it('refuse une saisie restée hors connexion pendant la fin du round', async () => {
+    // Le round 1 est terminé (repos écoulé) : la saisie du round 1 arrive trop tard.
+    const late = await sync(syncToken, [sandaEvent(randomUUID(), 'J2', 1)]);
+    expect(late.body.results[0]).toMatchObject({ status: 'CONFLICT', message: 'Saisie arrivée après la fin du round 1 : elle n’est pas comptée.' });
   });
 
   it('après un redémarrage du serveur, met en pause le chronomètre qui tournait et le signale', async () => {

@@ -7,5 +7,6 @@ import { TaoluProgrammeService } from './taolu-programme.service.js';
 @Module({
   controllers: [TaoluController],
   providers: [TaoluProgrammeService, PerformanceLiveService, TaoluGateway],
+  exports: [PerformanceLiveService],
 })
 export class TaoluModule {}

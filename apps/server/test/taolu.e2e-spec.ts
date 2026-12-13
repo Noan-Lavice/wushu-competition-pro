@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import request from 'supertest';
 import { REALTIME_EVENTS, REALTIME_NAMESPACE } from '@wcp/shared';
 import type { CategoryRankingDto, CompetitionRankingsDto, PerformanceStateDto, TaoluCategoryDto, TaoluArenaScheduleDto } from '@wcp/types';
 import { io, type Socket } from 'socket.io-client';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type agent, CSRF, createUser, login, loginAdmin, startTestApp, type TestContext, uniqueName } from './helpers.js';
+import { type agent, CSRF, createUser, deviceLogin, login, loginAdmin, pairDevice, startTestApp, type TestContext, uniqueName } from './helpers.js';
 import { createAthlete, createCompetitionViaApi, createValidatedRuleVersion, TEST_TAOLU_CONFIG } from './phase2-helpers.js';
 
 type Agent = ReturnType<typeof agent>;
@@ -36,6 +36,17 @@ describe('Module Taolu', () => {
   const score = (who: Agent, id: string, body: object, clientEventId = randomUUID()) =>
     who.post(url(`/taolu/performances/${id}/scores`)).set(CSRF).send({ clientEventId, ...body });
   const category = async () => (await admin.get(url(`/taolu/categories/${categoryId}`)).expect(200)).body as TaoluCategoryDto;
+  /** Saisies envoyées par la file d'attente d'un appareil mobile (phase 5). */
+  const sync = (token: string, events: object[]) =>
+    request(ctx.app.getHttpServer()).post('/api/sync/events').set('Authorization', `Bearer ${token}`).send({ events });
+  const syncEvent = (kind: 'taolu.score' | 'taolu.deduction', performanceId: string, payload: object, clientEventId = randomUUID()) => ({
+    kind,
+    clientEventId,
+    competitionId,
+    performanceId,
+    clientCreatedAt: new Date().toISOString(),
+    payload,
+  });
 
   /** Les 5 juges notent en même temps (A : déductions, B : notes). */
   const scoreAll = (id: string, entries: { a1: string[]; a2: string[]; b1: string; b2: string; b3: string }) =>
@@ -261,10 +272,20 @@ describe('Module Taolu', () => {
 
     const b3View = await state(users.b3.agent, p1);
     expect(b3View.scores.find((s) => s.status === 'REJECTED')!.reviewReason).toBe('Note à revoir');
-    const again = await score(users.b3.agent, p1, { score: '4.20' });
-    expect(again.body.performance.status).toBe('SCORED');
+    // Le juge B3 corrige depuis sa tablette (file d'attente de l'application).
+    const tablet = await pairDevice(ctx, admin, 'Tablette juge B3');
+    const { token } = await deviceLogin(ctx, users.b3.username, PASSWORD, tablet.deviceSecret);
+    const resubmit = syncEvent('taolu.score', p1, { score: '4.20' });
+    const synced = await sync(token, [resubmit]);
+    expect(synced.status, JSON.stringify(synced.body)).toBe(200);
+    expect(synced.body.results).toEqual([{ clientEventId: resubmit.clientEventId, status: 'APPLIED', message: null }]);
+    expect((await sync(token, [resubmit])).body.results[0].status).toBe('DUPLICATE');
+    const stored = await ctx.prisma.judgeScore.findUniqueOrThrow({ where: { clientEventId: resubmit.clientEventId } });
+    expect(stored.deviceId).toBe(tablet.deviceId);
+    const again = await state(admin, p1);
+    expect(again.performance.status).toBe('SCORED');
     // B : 4,10 / 4,20 / 4,25 → 4,20 ; total 8,90.
-    expect(again.body.performance.finalScore).toBe('8.9');
+    expect(again.performance.finalScore).toBe('8.9');
   });
 
   it('applique et annule les déductions du juge-arbitre', async () => {
@@ -294,6 +315,13 @@ describe('Module Taolu', () => {
 
     // Une note validée ne bouge plus sans réouverture.
     expect((await users.head.agent.post(url(`/taolu/performances/${p1}/deductions`)).set(CSRF).send({ clientEventId: randomUUID(), code: 'TEMPS' })).status).toBe(409);
+    // Même refus pour une déduction restée dans la file d'un appareil : motif renvoyé à l'appareil.
+    const headTablet = await pairDevice(ctx, admin, 'Tablette juge-arbitre');
+    const headToken = (await deviceLogin(ctx, users.head.username, PASSWORD, headTablet.deviceSecret)).token;
+    expect((await sync(headToken, [syncEvent('taolu.deduction', p1, { code: 'TEMPS' })])).body.results[0]).toMatchObject({
+      status: 'CONFLICT',
+      message: 'La note est validée : rouvrez d’abord le passage.',
+    });
 
     await admin.post(url(`/taolu/performances/${p1}/publish`)).set(CSRF).send({}).expect(201);
     expect((await users.director.agent.post(url(`/taolu/performances/${p1}/reopen`)).set(CSRF).send({ reason: 'x' })).status).toBe(400);
@@ -400,9 +428,8 @@ describe('Module Taolu', () => {
   });
 
   it('signale les changements en temps réel sans transmettre les notes', async () => {
-    const token = (
-      await request(ctx.app.getHttpServer()).post('/api/auth/login').set(CSRF).send({ username: users.b1.username, password: PASSWORD, client: 'device' })
-    ).body.token as string;
+    const { deviceSecret } = await pairDevice(ctx, admin);
+    const { token } = await deviceLogin(ctx, users.b1.username, PASSWORD, deviceSecret);
     const socket: Socket = io(`${ctx.baseUrl}${REALTIME_NAMESPACE}`, { transports: ['websocket'], auth: { token }, reconnection: false, forceNew: true });
     try {
       await new Promise<void>((resolve, reject) => {

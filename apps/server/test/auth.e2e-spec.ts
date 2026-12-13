@@ -6,6 +6,7 @@ import {
   CSRF,
   login,
   loginAdmin,
+  pairDevice,
   startTestApp,
   type TestContext,
   uniqueName,
@@ -134,10 +135,17 @@ describe('Authentification et sessions', () => {
     expect(cookie).toContain('SameSite=Lax');
     expect(web.body.token).toBeUndefined();
 
-    const device = await request(ctx.app.getHttpServer())
+    // Sans appareil appairé, pas de jeton Bearer.
+    const unpaired = await request(ctx.app.getHttpServer())
       .post('/api/auth/login')
       .set(CSRF)
       .send({ username, password: 'Officiel2026Wushu', client: 'device' });
+    expect(unpaired.status).toBe(400);
+    const { deviceSecret } = await pairDevice(ctx, admin);
+    const device = await request(ctx.app.getHttpServer())
+      .post('/api/auth/login')
+      .set(CSRF)
+      .send({ username, password: 'Officiel2026Wushu', client: 'device', deviceSecret });
     expect(device.headers['set-cookie']).toBeUndefined();
     expect(typeof device.body.token).toBe('string');
 

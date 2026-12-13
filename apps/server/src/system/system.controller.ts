@@ -29,6 +29,9 @@ export class SystemController {
       status: db.connected ? 'ok' : 'degraded',
       serverTime: new Date().toISOString(),
       database: db.connected ? 'up' : 'down',
+      serverId: this.identity.serverId,
+      appName: APP_NAME,
+      version: APP_VERSION,
     };
   }
 

@@ -324,6 +324,7 @@ export class PerformanceLiveService {
             score: check.judgeScore,
             status: 'SUBMITTED',
             clientEventId: input.clientEventId,
+            deviceId: auth.session.deviceId,
             submittedAt: now,
             supersedesId: previous?.id ?? null,
           },

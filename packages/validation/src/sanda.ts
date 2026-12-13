@@ -107,6 +107,12 @@ export const recordScoreEventSchema = z.object({
   clientEventId: idSchema,
   type: ruleCodeSchema,
   corner: cornerSchema,
+  /**
+   * Round affiché sur l'appareil au moment de la saisie. Une saisie qui arrive
+   * après la fin de ce round (renvoi après une coupure) est refusée au lieu
+   * d'être comptée dans le round suivant.
+   */
+  roundNumber: z.number().int().min(1).max(50).optional(),
 });
 export type RecordScoreEventInput = z.infer<typeof recordScoreEventSchema>;
 
