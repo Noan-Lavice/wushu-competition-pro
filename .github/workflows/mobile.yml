@@ -53,7 +53,13 @@ jobs:
         working-directory: apps/mobile/android
         run: |
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+          # Un téléchargement de Gradle (plugins, dépendances) peut échouer de façon passagère :
+          # un seul nouvel essai, 30 s plus tard.
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log" || {
+            echo "::warning::Construction Android échouée, nouvel essai dans 30 s"
+            sleep 30
+            ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+          }
       - name: APK
         run: |
           mkdir -p out

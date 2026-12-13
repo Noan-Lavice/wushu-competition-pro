@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Essai de l'application sur un simulateur iPhone (intégration continue) :
-# installation, lancement, capture d'écran, puis contrôle du démarrage dans le
-# journal du système (repères « [wcp] Démarrage terminé » / « [wcp] Démarrage impossible »).
+# installation, lancement, capture d'écran, puis contrôles :
+#  - l'écran d'appairage est reconnu sur la capture (ci-screen-check.py) ;
+#  - le journal du système ne contient pas « [wcp] Démarrage impossible »
+#    (en version « release », React Native n'y écrit que les erreurs).
 set -euo pipefail
 APP="$1"
 OUT="$2"
@@ -24,6 +26,8 @@ xcrun simctl boot "$DEVICE" || true
 xcrun simctl bootstatus "$DEVICE" -b
 echo "Droits (entitlements) de l'application :"
 codesign -d --entitlements - "$APP" 2>&1 || echo "(aucune signature)"
+echo "Droits simulés (section __entitlements, trousseau compris) :"
+strings -a "$APP/WushuCompetitionPro" | grep -E "application-identifier|keychain-access-groups|get-task-allow" | head -5 || echo "(aucun)"
 xcrun simctl install "$DEVICE" "$APP"
 START=$(date '+%Y-%m-%d %H:%M:%S')
 xcrun simctl launch "$DEVICE" "$BUNDLE"
@@ -36,8 +40,10 @@ if grep -q "\[wcp\] Démarrage impossible" "$OUT/ios-journal.txt"; then
   echo "L'application affiche « Démarrage impossible » (voir ci-dessus et capture-ios.png)."
   exit 1
 fi
-if ! grep -q "\[wcp\] Démarrage terminé" "$OUT/ios-journal.txt"; then
-  echo "Aucun repère de démarrage dans le journal : démarrage non confirmé."
+VENV="${RUNNER_TEMP:-/tmp}/wcp-venv"
+python3 -m venv "$VENV" > /dev/null
+"$VENV/bin/pip" install --quiet pillow
+if ! "$VENV/bin/python" "$(dirname "$0")/ci-screen-check.py" "$OUT/capture-ios.png"; then
   tail -60 "$OUT/ios-journal.txt" || true
   exit 1
 fi
