@@ -39,7 +39,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { AuthUserDto } from '@wcp/types';
+import { PERMISSIONS } from '@wcp/shared';
 import { usePermissions, useLogout } from '@/lib/auth';
+import { useBackupStatus } from '@/lib/backups';
 import { type NavIcon, visibleNavigation } from '@/lib/navigation';
 import { useRealtime } from '@/lib/realtime';
 
@@ -166,6 +168,27 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/**
+ * Alerte de sauvegarde visible sur toutes les pages pour les responsables :
+ * un échec ne doit pas passer inaperçu pendant une compétition.
+ */
+function BackupBanner() {
+  const { canAnywhere } = usePermissions();
+  const allowed = canAnywhere(PERMISSIONS.BACKUPS_MANAGE);
+  const pathname = usePathname();
+  const { data } = useBackupStatus(allowed);
+  const errors = data?.alerts.filter((a) => a.level === 'error') ?? [];
+  if (!allowed || errors.length === 0 || pathname.startsWith('/sauvegardes')) return null;
+  return (
+    <div className="border-b border-destructive/40 bg-destructive/10 px-4 py-2 text-sm text-destructive sm:px-6 print:hidden" role="alert" data-testid="backup-banner">
+      <strong>Sauvegardes :</strong> {errors[0]?.message}{' '}
+      <Link href="/sauvegardes" className="font-semibold underline">
+        Voir les sauvegardes
+      </Link>
+    </div>
+  );
+}
+
 export function AppShell({ user, children }: { user: AuthUserDto; children: ReactNode }) {
   const logout = useLogout();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -224,6 +247,7 @@ export function AppShell({ user, children }: { user: AuthUserDto; children: Reac
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
+        <BackupBanner />
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
         <footer className="border-t px-6 py-3 text-xs text-muted-foreground">
           Wushu Competition Pro · fonctionnement 100 % local{' '}

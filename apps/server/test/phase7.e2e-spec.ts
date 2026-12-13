@@ -10,6 +10,11 @@ import { BackupSchedulerService } from '../src/backups/backup-scheduler.service.
 import { BackupsService } from '../src/backups/backups.service.js';
 import { parseDatabaseUrl, pgEnv } from '../src/backups/pg-tools.js';
 import { MaintenanceService } from '../src/maintenance/maintenance.service.js';
+import { TlsService } from '../src/tls/tls.service.js';
+import { request as httpsRequest } from 'node:https';
+import type { Server as HttpsServer } from 'node:https';
+import { io } from 'socket.io-client';
+import { REALTIME_NAMESPACE } from '@wcp/shared';
 import { agent, CSRF, createCompetition, loginAdmin, startTestApp, type TestContext } from './helpers.js';
 
 /**
@@ -60,7 +65,14 @@ beforeAll(async () => {
   const seedClient = createPrismaClient({ url: dbUrl.toString() });
   await seedDatabase(seedClient, { adminUsername: 'admin', adminPassword: 'AdminInitial2026' });
   await seedClient.$disconnect();
-  ctx = await startTestApp({ DATABASE_URL: dbUrl.toString(), BACKUP_DIR: backupDir, BACKUP_SCHEDULER: 'false' });
+  ctx = await startTestApp({
+    DATABASE_URL: dbUrl.toString(),
+    BACKUP_DIR: backupDir,
+    BACKUP_SCHEDULER: 'false',
+    HTTPS_ENABLED: 'true',
+    HTTPS_PORT: '0',
+    TLS_DIR: join(workDir, 'certificats'),
+  });
   // ctx.prisma vise la base partagée : ce fichier a la sienne.
   db = createPrismaClient({ url: dbUrl.toString() });
   admin = await loginAdmin(ctx);
@@ -361,5 +373,98 @@ describe('Phase 7 — sauvegardes et restauration', () => {
     expect(existsSync(path)).toBe(false);
     expect(existsSync(`${path}.manifest.json`)).toBe(false);
     expect((await admin.get(`/api/backups/${created.body.id}`)).status).toBe(404);
+  });
+});
+
+describe('Phase 7 — HTTPS local', () => {
+  let https: HttpsServer;
+  let port = 0;
+  let caPem = '';
+
+  function get(path: string, ca: string | undefined, headers: Record<string, string> = {}) {
+    return new Promise<{ status: number; body: string; headers: Record<string, string | string[] | undefined> }>((resolve, reject) => {
+      httpsRequest({ host: '127.0.0.1', port, path, ca, servername: 'localhost', headers }, (res) => {
+        let body = '';
+        res.on('data', (chunk: Buffer) => (body += chunk.toString()));
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, body, headers: res.headers }));
+      })
+        .on('error', reject)
+        .end();
+    });
+  }
+
+  beforeAll(async () => {
+    const server = await ctx.app.get(TlsService).listen(ctx.app.getHttpServer(), '127.0.0.1');
+    if (!server) throw new Error('HTTPS non démarré');
+    https = server;
+    port = (https.address() as { port: number }).port;
+    caPem = readFileSync(join(workDir, 'certificats', 'autorite-locale.crt'), 'utf8');
+  });
+
+  afterAll(() => {
+    https?.close();
+  });
+
+  it('sert l’API en HTTPS avec le certificat signé par l’autorité locale', async () => {
+    const health = await get('/api/system/health', caPem);
+    expect(health.status).toBe(200);
+    expect(JSON.parse(health.body).status).toBe('ok');
+    // Sans l'autorité locale, la connexion est refusée (certificat inconnu).
+    await expect(get('/api/system/health', undefined)).rejects.toThrow();
+  });
+
+  it('publie l’autorité à installer sur les appareils, avec son empreinte', async () => {
+    const info = await agent(ctx).get('/api/system/certificat');
+    expect(info.status).toBe(200);
+    expect(info.body.enabled).toBe(true);
+    expect(info.body.caFingerprint).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    const pem = await agent(ctx).get('/api/system/certificat/wushu-competition-pro-ac.crt');
+    expect(pem.headers['content-type']).toContain('application/x-x509-ca-cert');
+    expect(pem.text ?? pem.body.toString()).toContain('BEGIN CERTIFICATE');
+    const der = await agent(ctx).get('/api/system/certificat/wushu-competition-pro-ac.cer').buffer(true);
+    expect(der.status).toBe(200);
+  });
+
+  it('cookie de session « Secure » quand la connexion se fait en HTTPS', async () => {
+    const body = JSON.stringify({ username: 'admin', password: 'AdminSecure2026' });
+    const res = await new Promise<{ status: number; cookies: string[] }>((resolve, reject) => {
+      const req = httpsRequest(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/api/auth/login',
+          method: 'POST',
+          ca: caPem,
+          servername: 'localhost',
+          headers: { 'content-type': 'application/json', 'x-wcp-request': '1', 'content-length': Buffer.byteLength(body) },
+        },
+        (r) => {
+          r.resume();
+          r.on('end', () => resolve({ status: r.statusCode ?? 0, cookies: (r.headers['set-cookie'] as string[] | undefined) ?? [] }));
+        },
+      );
+      req.on('error', reject);
+      req.end(body);
+    });
+    expect(res.status).toBe(200);
+    expect(res.cookies.join(';')).toMatch(/Secure/i);
+  });
+
+  it('accepte les connexions temps réel en HTTPS (wss)', async () => {
+    const socket = io(`https://127.0.0.1:${port}${REALTIME_NAMESPACE}`, {
+      transports: ['websocket'],
+      ca: caPem,
+      auth: { token: 'jeton-invalide' },
+      reconnection: false,
+      // Nom attendu dans le certificat (connexion par adresse IP de bouclage).
+      rejectUnauthorized: true,
+    } as Parameters<typeof io>[1]);
+    const outcome = await new Promise<string>((resolve) => {
+      socket.on('connect_error', (error) => resolve(error.message));
+      socket.on('connect', () => resolve('connecté'));
+    });
+    socket.close();
+    // Le serveur a bien reçu la connexion chiffrée et l'a refusée faute de session valide.
+    expect(outcome).toBe('UNAUTHORIZED');
   });
 });

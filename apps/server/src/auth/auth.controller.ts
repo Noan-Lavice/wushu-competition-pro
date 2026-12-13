@@ -45,11 +45,12 @@ export class AuthController {
     this.loginLimiter = new SlidingWindowRateLimiter(config.login.rateLimitPerMinute, 60_000);
   }
 
-  private cookieOptions(): CookieOptions {
+  /** Cookie « Secure » quand la connexion est en HTTPS (certificat local) ou si la configuration l'impose. */
+  private cookieOptions(secureRequest = false): CookieOptions {
     return {
       httpOnly: true,
       sameSite: 'lax',
-      secure: this.config.session.cookieSecure,
+      secure: this.config.session.cookieSecure || secureRequest,
       path: '/',
       maxAge: this.config.session.absoluteTimeoutMs,
     };
@@ -71,7 +72,7 @@ export class AuthController {
     }
     const { response, token } = await this.auth.login(body, meta);
     if (body.client === 'web') {
-      res.cookie(SESSION_COOKIE_NAME, token, this.cookieOptions());
+      res.cookie(SESSION_COOKIE_NAME, token, this.cookieOptions(res.req.secure));
     }
     return response;
   }
@@ -85,7 +86,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     await this.auth.logout(auth, meta);
-    res.clearCookie(SESSION_COOKIE_NAME, { ...this.cookieOptions(), maxAge: undefined });
+    res.clearCookie(SESSION_COOKIE_NAME, { ...this.cookieOptions(res.req.secure), maxAge: undefined });
   }
 
   @AllowWhilePasswordChangeRequired()

@@ -1,10 +1,14 @@
-import { Controller, Get, Inject } from '@nestjs/common';
+import { hostname } from 'node:os';
+import { Controller, Get, Inject, NotFoundException, Res } from '@nestjs/common';
 import { APP_NAME, APP_VERSION, PERMISSIONS } from '@wcp/shared';
-import type { HealthDto, SystemInfoDto } from '@wcp/types';
+import type { HealthDto, SystemInfoDto, TlsInfoDto } from '@wcp/types';
+import type { Response } from 'express';
 import { Public, RequirePermissions } from '../auth/decorators.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
+import { TlsService } from '../tls/tls.service.js';
+import { firewallStatus } from './firewall.js';
 import { listNetworkAddresses } from './network.js';
 import { ServerIdentityService } from './server-identity.service.js';
 
@@ -14,6 +18,7 @@ export class SystemController {
     private readonly prisma: PrismaService,
     private readonly identity: ServerIdentityService,
     private readonly realtime: RealtimeService,
+    private readonly tls: TlsService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -58,6 +63,47 @@ export class SystemController {
       database: await this.prisma.ping(),
       addresses: listNetworkAddresses(this.config.port),
       realtime: { connectedClients: this.realtime.connectedClients() },
+      hostname: hostname(),
+      tls: this.tls.info(),
+      firewall: await firewallStatus(),
     };
+  }
+}
+
+/**
+ * Autorité de certification locale, à installer sur les appareils pour que
+ * l'adresse HTTPS soit acceptée. Publique : c'est un certificat (pas un
+ * secret), et l'appareil n'a pas encore de compte à ce stade.
+ */
+@Controller('system/certificat')
+export class CertificateController {
+  constructor(private readonly tls: TlsService) {}
+
+  @Public()
+  @Get()
+  info(): TlsInfoDto {
+    return this.tls.info();
+  }
+
+  /** Format PEM (.crt) : Android, iPhone / iPad (profil), navigateurs. */
+  @Public()
+  @Get('wushu-competition-pro-ac.crt')
+  pem(@Res() res: Response): void {
+    const authority = this.tls.authority();
+    if (!authority) throw new NotFoundException('HTTPS non activé sur ce serveur');
+    res.setHeader('Content-Type', 'application/x-x509-ca-cert');
+    res.setHeader('Content-Disposition', 'attachment; filename="wushu-competition-pro-ac.crt"');
+    res.send(authority.pem);
+  }
+
+  /** Format DER (.cer) : Windows (double-clic, magasin « Autorités de certification racines de confiance »). */
+  @Public()
+  @Get('wushu-competition-pro-ac.cer')
+  der(@Res() res: Response): void {
+    const authority = this.tls.authority();
+    if (!authority) throw new NotFoundException('HTTPS non activé sur ce serveur');
+    res.setHeader('Content-Type', 'application/pkix-cert');
+    res.setHeader('Content-Disposition', 'attachment; filename="wushu-competition-pro-ac.cer"');
+    res.send(authority.der);
   }
 }

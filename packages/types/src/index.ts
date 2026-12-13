@@ -163,6 +163,12 @@ export interface SystemInfoDto {
   database: { connected: boolean; latencyMs: number | null; version: string | null };
   addresses: NetworkAddressDto[];
   realtime: { connectedClients: number };
+  /** Nom de l'ordinateur serveur. */
+  hostname: string;
+  /** HTTPS local (phase 7). */
+  tls: import('./phase7.js').TlsInfoDto;
+  /** Pare-feu et profils réseau (Windows). */
+  firewall: import('./phase7.js').FirewallStatusDto;
 }
 
 export interface HealthDto {

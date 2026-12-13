@@ -111,3 +111,27 @@ export interface MaintenanceStatusDto {
   reason: string | null;
   since: string | null;
 }
+
+/** HTTPS local : autorité de certification de l'installation et certificat serveur. */
+export interface TlsInfoDto {
+  enabled: boolean;
+  httpsPort: number | null;
+  /** Empreinte SHA-256 de l'autorité locale, à comparer lors de l'installation sur un appareil. */
+  caFingerprint: string | null;
+  caSubject: string | null;
+  serverNotAfter: string | null;
+  /** Noms et adresses couverts par le certificat serveur. */
+  hosts: { dns: string[]; ips: string[] } | null;
+  httpsUrls: string[];
+  error: string | null;
+}
+
+export interface FirewallStatusDto {
+  /** Vérification possible (Windows uniquement). */
+  checked: boolean;
+  /** Règle « Wushu Competition Pro » présente dans le pare-feu Windows. */
+  ruleFound: boolean | null;
+  /** Profils des réseaux connectés (Public / Private / DomainAuthenticated). */
+  networkProfiles: { name: string; category: string }[];
+  message: string | null;
+}

@@ -18,6 +18,7 @@
     "@nestjs/platform-express": "^12.6.3",
     "@nestjs/platform-socket.io": "^12.6.3",
     "@nestjs/websockets": "^12.6.3",
+    "@peculiar/x509": "^3.1.0",
     "@wcp/database": "workspace:*",
     "@wcp/rules-engine": "workspace:*",
     "@wcp/shared": "workspace:*",
