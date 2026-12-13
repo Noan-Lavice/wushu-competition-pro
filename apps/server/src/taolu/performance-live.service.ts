@@ -193,17 +193,23 @@ export class PerformanceLiveService {
   async publicScores(
     performanceId: string,
     options: { beforeValidation: boolean; publishedOnly: boolean },
-  ): Promise<{ visible: boolean; result: TaoluScoreResult | null; finalScore: string | null; validated: boolean } | null> {
+  ): Promise<{ visible: boolean; result: TaoluScoreResult | null; finalScore: string | null; finalDecimals: number | null; validated: boolean } | null> {
     const row = await this.prisma.db.taoluPerformance.findUnique({ where: { id: performanceId }, include: LIVE_INCLUDE });
     if (!row) return null;
     const visibleStatuses = options.publishedOnly ? ['PUBLISHED'] : options.beforeValidation ? SCORES_VISIBLE : RESULT_FINAL;
     const visible = visibleStatuses.includes(row.status);
     const validated = RESULT_FINAL.includes(row.status);
-    if (!visible) return { visible: false, result: null, finalScore: null, validated };
+    if (!visible) return { visible: false, result: null, finalScore: null, finalDecimals: null, validated };
     const { rules } = await performanceRules(this.prisma, row);
     const result = rules ? this.compute(row, rules) : null;
     // La note officielle est celle enregistrée sur le passage ; à défaut, le calcul en cours.
-    return { visible: true, result, finalScore: decimalToString(row.finalScore) ?? result?.final ?? null, validated };
+    return {
+      visible: true,
+      result,
+      finalScore: decimalToString(row.finalScore) ?? result?.final ?? null,
+      finalDecimals: rules?.final.rounding.decimals ?? null,
+      validated,
+    };
   }
 
   private compute(row: LiveRow, rules: TaoluRules): TaoluScoreResult {

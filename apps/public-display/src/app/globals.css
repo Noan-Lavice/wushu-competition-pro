@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+/*
+ * Écrans de salle : grands caractères, fort contraste, aucune police
+ * distante (fonctionnement hors Internet). Les tailles suivent la largeur de
+ * l'écran (vw) pour remplir un téléviseur comme un moniteur.
+ */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.theme-light {
+  filter: invert(1) hue-rotate(180deg);
+}
+.theme-light .keep-colors {
+  filter: invert(1) hue-rotate(180deg);
+}

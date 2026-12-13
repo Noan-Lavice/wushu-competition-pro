@@ -6,7 +6,9 @@ export interface DisplaySocketGrant {
   displayId: string;
   rooms: string[];
 }
-export type DisplayAuthenticator = (token: string) => Promise<DisplaySocketGrant | null>;
+/** Écran reconnu mais désactivé : la connexion est refusée sans oublier le lien. */
+export const DISPLAY_INACTIVE = 'DISPLAY_INACTIVE';
+export type DisplayAuthenticator = (token: string) => Promise<DisplaySocketGrant | typeof DISPLAY_INACTIVE | null>;
 
 /** Accès au canal temps réel depuis les autres modules (diffusion d'événements). */
 @Injectable()
@@ -19,7 +21,7 @@ export class RealtimeService {
     this.displayAuthenticator = authenticator;
   }
 
-  authenticateDisplay(token: string): Promise<DisplaySocketGrant | null> {
+  authenticateDisplay(token: string): Promise<DisplaySocketGrant | typeof DISPLAY_INACTIVE | null> {
     return this.displayAuthenticator ? this.displayAuthenticator(token) : Promise.resolve(null);
   }
 
@@ -46,6 +48,13 @@ export class RealtimeService {
 
   disconnectRoom(room: string): void {
     this.namespace?.in(room).disconnectSockets(true);
+  }
+
+  /** Fait quitter et rejoindre des salons à toutes les connexions d'un salon (écran public changé d'aire). */
+  moveRoomMembers(room: string, leave: string[], join: string[]): void {
+    if (!this.namespace) return;
+    if (leave.length > 0) this.namespace.in(room).socketsLeave(leave);
+    if (join.length > 0) this.namespace.in(room).socketsJoin(join);
   }
 
   disconnectSession(sessionId: string): void {

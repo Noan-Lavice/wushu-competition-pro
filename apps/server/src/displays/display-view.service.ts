@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import type { Prisma } from '@wcp/database';
 import type { SandaClockState } from '@wcp/rules-engine';
 import { WIN_METHOD_LABELS } from '@wcp/shared';
@@ -31,6 +31,7 @@ export interface DisplayIdentity {
   competitionId: string;
   arenaId: string | null;
   mode: DisplayMode;
+  isActive: boolean;
 }
 
 const MATCH_ORDER: Prisma.MatchOrderByWithRelationInput[] = [{ sequence: 'asc' }, { number: 'asc' }];
@@ -92,15 +93,15 @@ export class DisplayViewService {
     private readonly rankings: RankingsService,
   ) {}
 
-  /** Écran actif correspondant au jeton (null sinon). */
-  async authenticate(token: string | null | undefined): Promise<DisplayIdentity | null> {
+  /** Écran correspondant au jeton, actif ou non (null si le jeton est inconnu). */
+  async identify(token: string | null | undefined): Promise<DisplayIdentity | null> {
     if (!token || token.length < 20 || token.length > 200) return null;
     const row = await this.prisma.db.publicDisplaySetting.findUnique({
       where: { accessTokenHash: hashToken(token) },
       select: { id: true, competitionId: true, arenaId: true, mode: true, isActive: true },
     });
-    if (!row || !row.isActive) return null;
-    return { id: row.id, competitionId: row.competitionId, arenaId: row.arenaId, mode: row.mode as DisplayMode };
+    if (!row) return null;
+    return { id: row.id, competitionId: row.competitionId, arenaId: row.arenaId, mode: row.mode as DisplayMode, isActive: row.isActive };
   }
 
   forget(displayId: string): void {
@@ -108,8 +109,10 @@ export class DisplayViewService {
   }
 
   async viewForToken(token: string | undefined, meta: RequestMeta): Promise<DisplayViewDto> {
-    const identity = await this.authenticate(token);
-    if (!identity) throw new UnauthorizedException('Lien d’écran inconnu ou désactivé');
+    const identity = await this.identify(token);
+    if (!identity) throw new UnauthorizedException('Lien d’écran inconnu ou remplacé');
+    // Écran mis en pause par l'organisation : le téléviseur garde son lien et attend la réactivation.
+    if (!identity.isActive) throw new ForbiddenException('Écran désactivé par l’organisation');
     await this.markSeen(identity.id, meta);
     return this.coalesce(identity.id);
   }
@@ -290,6 +293,7 @@ export class DisplayViewService {
           categoryCode: category.code,
           categoryName: category.name,
           published: config.publishedOnly,
+          scoreDecimals: category.scoreDecimals,
           rows: rows
             .filter((r) => r.rank !== null)
             .slice(0, 8)
@@ -342,6 +346,7 @@ export class DisplayViewService {
       })),
       deductions: (result?.headDeductions ?? []).map((d) => ({ label: d.label, value: d.value })),
       finalScore: scores?.visible ? scores.finalScore : null,
+      finalDecimals: scores?.finalDecimals ?? null,
       validated: !!scores?.validated,
     };
   }

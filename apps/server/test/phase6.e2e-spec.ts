@@ -372,8 +372,8 @@ describe('Phase 6 : aires et écrans publics', () => {
     await admin.patch(url(`/displays/${taoluScreen.display.id}`)).set(CSRF).send({ config: { showScoresBeforeValidation: false } }).expect(200);
     await admin.post(url(`/taolu/performances/${p1}/validate`)).set(CSRF).send({}).expect(201);
     const validated = (await viewOk(taoluScreen.token)).taolu!;
-    expect(validated.performance).toMatchObject({ scoresVisible: true, validated: true, finalScore: '9.15' });
-    expect(validated.ranking).toMatchObject({ published: false, categoryCode: 'T_A18_NQ' });
+    expect(validated.performance).toMatchObject({ scoresVisible: true, validated: true, finalScore: '9.15', finalDecimals: 2 });
+    expect(validated.ranking).toMatchObject({ published: false, categoryCode: 'T_A18_NQ', scoreDecimals: 2 });
     expect(validated.ranking!.rows[0]).toMatchObject({ rank: 1, score: '9.15' });
     expect(validated.next).toHaveLength(1);
   });
@@ -412,6 +412,32 @@ describe('Phase 6 : aires et écrans publics', () => {
     await admin.patch(url(`/displays/${sandaScreen.display.id}`)).set(CSRF).send({ name: 'Aire 1 – tableau' }).expect(200);
     expect(await configChanged).toEqual({ displayId: sandaScreen.display.id });
 
+    // Écran passé sur une autre aire : le téléviseur connecté suit la nouvelle aire, plus l'ancienne.
+    const arenaEvent = (arenaId: string) =>
+      new Promise<'reçu' | 'rien'>((resolve) => {
+        const listener = (payload: { arenaId?: string }) => {
+          if (payload?.arenaId !== arenaId) return;
+          socket.off(REALTIME_EVENTS.ARENA_CHANGED, listener);
+          resolve('reçu');
+        };
+        socket.on(REALTIME_EVENTS.ARENA_CHANGED, listener);
+        setTimeout(() => {
+          socket.off(REALTIME_EVENTS.ARENA_CHANGED, listener);
+          resolve('rien');
+        }, 800);
+      });
+    await admin.patch(url(`/displays/${sandaScreen.display.id}`)).set(CSRF).send({ arenaId: taoluArena }).expect(200);
+    const onNew = arenaEvent(taoluArena);
+    const onOld = arenaEvent(sandaArena);
+    await admin.patch(url(`/arenas/${taoluArena}`)).set(CSRF).send({ name: 'Aire Taolu' }).expect(200);
+    await admin.patch(url(`/arenas/${sandaArena}`)).set(CSRF).send({ name: 'Aire Sanda' }).expect(200);
+    expect(await onNew).toBe('reçu');
+    expect(await onOld).toBe('rien');
+    await admin.patch(url(`/displays/${sandaScreen.display.id}`)).set(CSRF).send({ arenaId: sandaArena }).expect(200);
+    const back = arenaEvent(sandaArena);
+    await admin.patch(url(`/arenas/${sandaArena}`)).set(CSRF).send({ name: 'Aire Sanda' }).expect(200);
+    expect(await back).toBe('reçu');
+
     const bad = connectDisplay('y'.repeat(43));
     await expect(connected(bad)).rejects.toThrow('DISPLAY_UNAUTHORIZED');
   });
@@ -423,14 +449,20 @@ describe('Phase 6 : aires et écrans publics', () => {
     const revoked = new Promise((resolve) => socket.once(REALTIME_EVENTS.DISPLAY_REVOKED, resolve));
     const closed = new Promise((resolve) => socket.once('disconnect', resolve));
     await admin.patch(url(`/displays/${taoluScreen.display.id}`)).set(CSRF).send({ isActive: false }).expect(200);
-    expect(await revoked).toEqual({ reason: 'Écran désactivé par l’organisation' });
+    // Désactivé : l'écran est coupé mais son lien reste le bon (403, pas 401) pour reprendre à la réactivation.
+    expect(await revoked).toEqual({ reason: 'Écran désactivé par l’organisation', code: 'DEACTIVATED' });
     await closed;
-    expect((await view(taoluScreen.token)).status).toBe(401);
+    expect((await view(taoluScreen.token)).status).toBe(403);
+    await expect(connected(connectDisplay(taoluScreen.token))).rejects.toThrow('DISPLAY_INACTIVE');
     await admin.patch(url(`/displays/${taoluScreen.display.id}`)).set(CSRF).send({ isActive: true }).expect(200);
     await viewOk(taoluScreen.token);
+    const back = connectDisplay(taoluScreen.token);
+    await connected(back);
+    const replaced = new Promise((resolve) => back.once(REALTIME_EVENTS.DISPLAY_REVOKED, resolve));
 
     const renewed = (await admin.post(url(`/displays/${taoluScreen.display.id}/token`)).set(CSRF).send({}).expect(201)).body as DisplayAccessDto;
     expect(renewed.token).not.toBe(taoluScreen.token);
+    expect(await replaced).toEqual({ reason: 'Le lien de cet écran a été remplacé', code: 'TOKEN_REPLACED' });
     expect((await view(taoluScreen.token)).status).toBe(401);
     await viewOk(renewed.token);
     taoluScreen = renewed;

@@ -1,5 +1,5 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
-import { RealtimeService } from '../realtime/realtime.service.js';
+import { DISPLAY_INACTIVE, RealtimeService } from '../realtime/realtime.service.js';
 import { DisplayViewService } from './display-view.service.js';
 
 /**
@@ -17,8 +17,9 @@ export class DisplaySocketAuth implements OnModuleInit {
 
   onModuleInit(): void {
     this.realtime.setDisplayAuthenticator(async (token) => {
-      const display = await this.views.authenticate(token);
+      const display = await this.views.identify(token);
       if (!display) return null;
+      if (!display.isActive) return DISPLAY_INACTIVE;
       const rooms = [`display:${display.id}`, `competition:${display.competitionId}`];
       if (display.arenaId) rooms.push(`arena:${display.arenaId}`);
       return { displayId: display.id, rooms };

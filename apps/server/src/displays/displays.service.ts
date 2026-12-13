@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@wcp/database';
 import { DISPLAY_APP_PATH, REALTIME_EVENTS } from '@wcp/shared';
-import type { DisplayAccessDto, DisplayConfig, DisplayDto, DisplayMode } from '@wcp/types';
+import type { DisplayAccessDto, DisplayConfig, DisplayDto, DisplayMode, DisplayRevokedCode, DisplayRevokedPayload } from '@wcp/types';
 import type { CreateDisplayInput, UpdateDisplayInput } from '@wcp/validation';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthContext } from '../auth/auth.types.js';
@@ -105,8 +105,16 @@ export class DisplaysService {
       return updated;
     });
     this.views.forget(id);
-    if (!row.isActive) this.revokeConnections(id, 'Écran désactivé par l’organisation');
-    else this.realtime.emitToRoom(`display:${id}`, REALTIME_EVENTS.DISPLAY_CHANGED, { displayId: id });
+    if (!row.isActive) {
+      // Mise en pause : le téléviseur garde son lien et reprend seul à la réactivation.
+      this.revokeConnections(id, 'Écran désactivé par l’organisation', 'DEACTIVATED');
+    } else {
+      if (current.arenaId !== row.arenaId) {
+        // Les téléviseurs déjà connectés suivent la nouvelle aire sans se reconnecter.
+        this.realtime.moveRoomMembers(`display:${id}`, current.arenaId ? [`arena:${current.arenaId}`] : [], row.arenaId ? [`arena:${row.arenaId}`] : []);
+      }
+      this.realtime.emitToRoom(`display:${id}`, REALTIME_EVENTS.DISPLAY_CHANGED, { displayId: id });
+    }
     return this.toDto(row);
   }
 
@@ -125,7 +133,7 @@ export class DisplaysService {
       return updated;
     });
     this.views.forget(id);
-    this.revokeConnections(id, 'Le lien de cet écran a été remplacé');
+    this.revokeConnections(id, 'Le lien de cet écran a été remplacé', 'TOKEN_REPLACED');
     return { display: this.toDto(row), token, urls: this.urls(token) };
   }
 
@@ -141,11 +149,16 @@ export class DisplaysService {
       );
     });
     this.views.forget(id);
-    this.revokeConnections(id, 'Écran supprimé par l’organisation');
+    this.revokeConnections(id, 'Écran supprimé par l’organisation', 'DELETED');
   }
 
-  private revokeConnections(id: string, reason: string): void {
-    this.realtime.emitToRoom(`display:${id}`, REALTIME_EVENTS.DISPLAY_REVOKED, { reason });
+  /**
+   * Coupe les téléviseurs ouverts sur cet écran. `code` dit à l'écran s'il doit
+   * oublier son lien (remplacé, supprimé) ou attendre sa réactivation (désactivé).
+   */
+  private revokeConnections(id: string, reason: string, code: DisplayRevokedCode): void {
+    const payload: DisplayRevokedPayload = { reason, code };
+    this.realtime.emitToRoom(`display:${id}`, REALTIME_EVENTS.DISPLAY_REVOKED, payload);
     this.realtime.disconnectRoom(`display:${id}`);
   }
 

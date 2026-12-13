@@ -203,6 +203,8 @@ export interface TaoluDisplayPerformanceDto {
   panels: { code: string; label: string; score: string | null; judges: { seat: number; score: string | null; excluded: boolean }[] }[];
   deductions: { label: string; value: string }[];
   finalScore: string | null;
+  /** Décimales de la note finale selon le règlement (affichage « 9,00 ») ; null si inconnu. */
+  finalDecimals: number | null;
   validated: boolean;
 }
 
@@ -214,6 +216,8 @@ export interface TaoluDisplayDto {
     categoryName: string;
     /** Classement publié, sinon provisoire (notes validées). */
     published: boolean;
+    /** Décimales des notes selon le règlement ; null si inconnu. */
+    scoreDecimals: number | null;
     rows: { rank: number | null; name: string; club: string | null; score: string | null }[];
   } | null;
 }
@@ -235,6 +239,15 @@ export interface GeneralDisplayDto {
   podiums: { categoryCode: string; categoryName: string; rows: { rank: number; name: string; club: string | null }[] }[];
   /** Tableau des médailles par club (classements publiés). */
   medals: { rank: number; label: string; gold: number; silver: number; bronze: number; total: number }[];
+}
+
+/** Motif de coupure d'un écran public (événement `display:revoked`). */
+export type DisplayRevokedCode = 'DEACTIVATED' | 'TOKEN_REPLACED' | 'DELETED';
+
+export interface DisplayRevokedPayload {
+  reason: string;
+  /** DEACTIVATED : l'écran garde son lien et attend sa réactivation ; sinon le lien ne vaut plus rien. */
+  code: DisplayRevokedCode;
 }
 
 export interface DisplayViewDto {

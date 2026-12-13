@@ -12,7 +12,7 @@ import type { TimeSyncResponse } from '@wcp/types';
 import type { Namespace, Socket } from 'socket.io';
 import { SessionEvents } from '../auth/session-events.js';
 import { SessionsService } from '../auth/sessions.service.js';
-import { RealtimeService } from './realtime.service.js';
+import { DISPLAY_INACTIVE, RealtimeService } from './realtime.service.js';
 
 interface SocketAuth {
   userId: string;
@@ -62,6 +62,7 @@ export class RealtimeGateway implements OnGatewayInit, OnModuleDestroy {
         if (displayToken) {
           const grant = await this.realtime.authenticateDisplay(displayToken);
           if (!grant) return next(new Error('DISPLAY_UNAUTHORIZED'));
+          if (grant === DISPLAY_INACTIVE) return next(new Error(DISPLAY_INACTIVE));
           (socket.data as SocketAuth).displayId = grant.displayId;
           await socket.join(grant.rooms);
           return next();
