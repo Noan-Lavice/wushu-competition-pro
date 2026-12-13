@@ -1,0 +1,37 @@
+{
+  "name": "@wcp/sync",
+  "version": "0.4.0",
+  "private": true,
+  "description": "File d'attente hors connexion des saisies faites sur un appareil (stockage SQLite, envoi idempotent, reprise après coupure) et outils d'appairage partagés avec l'application mobile.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node-sqlite.d.ts",
+      "default": "./dist/node-sqlite.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@wcp/types": "workspace:*",
+    "@wcp/validation": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  }
+}

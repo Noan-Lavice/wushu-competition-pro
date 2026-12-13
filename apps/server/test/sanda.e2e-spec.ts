@@ -3,6 +3,8 @@ import request from 'supertest';
 import { REALTIME_EVENTS, REALTIME_NAMESPACE } from '@wcp/shared';
 import type { BracketDto, CategoryRankingDto, CompetitionRankingsDto, MatchStateDto, MatchSummaryDto } from '@wcp/types';
 import { io, type Socket } from 'socket.io-client';
+import { Outbox, createHttpTransport, flushOutbox, type FetchLike } from '@wcp/sync';
+import { openNodeSqlite } from '@wcp/sync/node';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type agent, CSRF, createUser, deviceLogin, login, loginAdmin, pairDevice, startTestApp, type TestContext, uniqueName } from './helpers.js';
 import { createAthlete, createCompetitionViaApi, createValidatedRuleVersion, TEST_SANDA_CONFIG } from './phase2-helpers.js';
@@ -457,6 +459,67 @@ describe('Module Sanda', () => {
 
     const journal = await ctx.prisma.syncEvent.findMany({ where: { deviceId: tablet.deviceId }, orderBy: { receivedAt: 'asc' } });
     expect(journal.map((j) => j.status)).toEqual(['APPLIED', 'CONFLICT']);
+  });
+
+  it('un appareil simulé (file SQLite de l’application) traverse coupures et réponses perdues sans perte ni doublon', async () => {
+    const tablet = await pairDevice(ctx, admin, 'Tablette juge 3');
+    const session = await deviceLogin(ctx, users.j3.username, PASSWORD, tablet.deviceSecret);
+    const health = (await request(ctx.app.getHttpServer()).get('/api/system/health').expect(200)).body as { serverId: string };
+    const db = openNodeSqlite();
+    const outbox = new Outbox(db, { newId: randomUUID });
+    await outbox.init();
+
+    // Réseau simulé : la requête peut ne jamais partir, ou partir et perdre sa réponse.
+    const faults: Array<'drop-request' | 'drop-response'> = [];
+    const realFetch = globalThis.fetch as unknown as FetchLike;
+    const flakyFetch: FetchLike = async (input, init) => {
+      const fault = faults.shift();
+      if (fault === 'drop-request') throw new TypeError('Network request failed');
+      const response = await realFetch(input, init);
+      if (fault === 'drop-response') {
+        await response.text();
+        throw new TypeError('Network request failed');
+      }
+      return response;
+    };
+    const context = {
+      userId: users.j3.id,
+      serverId: health.serverId,
+      transport: createHttpTransport({ baseUrl: ctx.baseUrl, getToken: () => session.token, fetch: flakyFetch }),
+    };
+    const enqueueHit = () =>
+      outbox.enqueue({
+        event: { kind: 'sanda.event', competitionId, matchId: poolMatch.id, payload: { type: 'J1', corner: 'BLUE', roundNumber: 1 } },
+        serverId: health.serverId,
+        userId: users.j3.id,
+        userName: users.j3.username,
+        summary: 'J1 — bleu',
+      });
+
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i += 1) ids.push((await enqueueHit()).clientEventId);
+    faults.push('drop-request');
+    expect(await flushOutbox(outbox, context)).toMatchObject({ state: 'offline' });
+    expect(await ctx.prisma.scoreEvent.count({ where: { clientEventId: { in: ids } } })).toBe(0);
+    expect((await outbox.counts(users.j3.id)).pending).toBe(3);
+
+    for (let i = 0; i < 2; i += 1) ids.push((await enqueueHit()).clientEventId);
+    faults.push('drop-response');
+    expect(await flushOutbox(outbox, context)).toMatchObject({ state: 'offline' });
+    // Le serveur a tout enregistré, mais l'appareil ne le sait pas : tout reste en file.
+    expect(await ctx.prisma.scoreEvent.count({ where: { clientEventId: { in: ids } } })).toBe(5);
+    expect((await outbox.counts(users.j3.id)).pending).toBe(5);
+
+    ids.push((await enqueueHit()).clientEventId);
+    const report = await flushOutbox(outbox, context, { batchSize: 4 });
+    expect(report).toMatchObject({ state: 'done', sent: 6, applied: 1, duplicates: 5, conflicts: 0, rejected: 0 });
+    expect(await outbox.counts(users.j3.id)).toMatchObject({ pending: 0, confirmed: 6, needsAttention: 0 });
+
+    const stored = await ctx.prisma.scoreEvent.findMany({ where: { clientEventId: { in: ids } } });
+    expect(stored).toHaveLength(6);
+    expect(new Set(stored.map((s) => s.deviceId))).toEqual(new Set([tablet.deviceId]));
+    expect(new Set(stored.map((s) => s.clientEventId))).toEqual(new Set(ids));
+    db.close();
   });
 
   it('termine le round à l’heure exacte, côté serveur, sans action de la table', async () => {
