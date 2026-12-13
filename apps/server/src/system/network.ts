@@ -25,3 +25,20 @@ export function listNetworkAddresses(port: number): NetworkAddressDto[] {
   // IPv4 externes d'abord : ce sont les adresses à afficher aux utilisateurs.
   return result.sort((a, b) => Number(a.internal) - Number(b.internal) || (a.family === 'IPv4' ? -1 : 1));
 }
+
+/**
+ * Adresses à donner aux appareils du réseau local (QR code d'appairage, lien
+ * d'un écran public) : IPv4 d'abord, 4 au plus. Si le serveur n'écoute que sur
+ * une adresse précise (configuration), c'est elle qui vient en premier.
+ */
+export function serverUrls(config: { port: number; host?: string | null }): string[] {
+  const addresses = listNetworkAddresses(config.port);
+  const external = addresses.filter((a) => !a.internal);
+  const ordered = [...external.filter((a) => a.family === 'IPv4'), ...external.filter((a) => a.family === 'IPv6')];
+  const urls = ordered.map((a) => a.url);
+  if (config.host && !['0.0.0.0', '::', ''].includes(config.host)) {
+    const bound = `http://${config.host.includes(':') ? `[${config.host}]` : config.host}:${config.port}`;
+    return [bound, ...urls.filter((u) => u !== bound)].slice(0, 4);
+  }
+  return urls.slice(0, 4);
+}

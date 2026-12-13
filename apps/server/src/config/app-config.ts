@@ -34,6 +34,7 @@ const envSchema = z.object({
     ),
   DATA_DIR: z.string().default('./data'),
   WEB_DIST_DIR: z.string().optional(),
+  DISPLAY_DIST_DIR: z.string().optional(),
   LOG_SQL: booleanFromEnv,
 });
 
@@ -57,6 +58,8 @@ export interface AppConfig {
   dataDir: string;
   /** Dossier de l'interface web exportée (servie par le serveur en production). */
   webDistDir: string;
+  /** Dossier de l'application des écrans publics exportée (servie sous /ecran). */
+  displayDistDir: string;
   logSql: boolean;
 }
 
@@ -100,6 +103,7 @@ export function loadAppConfig(overrides: Record<string, string | undefined> = {}
     corsOrigins: env.CORS_ORIGINS,
     dataDir: resolveFromRoot(env.DATA_DIR),
     webDistDir: resolveFromRoot(env.WEB_DIST_DIR ?? 'apps/web/out'),
+    displayDistDir: resolveFromRoot(env.DISPLAY_DIST_DIR ?? 'apps/public-display/out'),
     logSql: env.LOG_SQL,
   };
 }

@@ -17,6 +17,13 @@ import { RealtimeService } from './realtime.service.js';
 interface SocketAuth {
   userId: string;
   sessionId: string;
+  /** Écran public (lecture seule) : pas de compte, pas de session. */
+  displayId?: string;
+}
+
+function extractDisplayToken(socket: Socket): string | null {
+  const token = (socket.handshake.auth as { displayToken?: unknown } | undefined)?.displayToken;
+  return typeof token === 'string' && token.length >= 20 && token.length <= 200 ? token : null;
 }
 
 function extractSocketToken(socket: Socket): string | null {
@@ -31,7 +38,7 @@ function extractSocketToken(socket: Socket): string | null {
 
 /**
  * Canal temps réel (Socket.IO). Toute connexion doit porter une session
- * valide (cookie ou jeton). Phase 1 : synchronisation d'horloge et
+ * valide (cookie ou jeton), ou le jeton d'un écran public actif (lecture seule). Phase 1 : synchronisation d'horloge et
  * déconnexion immédiate en cas de révocation. Les phases suivantes ajoutent le
  * chronomètre officiel, les scores et l'affichage public.
  */
@@ -51,6 +58,14 @@ export class RealtimeGateway implements OnGatewayInit, OnModuleDestroy {
 
     namespace.use(async (socket, next) => {
       try {
+        const displayToken = extractDisplayToken(socket);
+        if (displayToken) {
+          const grant = await this.realtime.authenticateDisplay(displayToken);
+          if (!grant) return next(new Error('DISPLAY_UNAUTHORIZED'));
+          (socket.data as SocketAuth).displayId = grant.displayId;
+          await socket.join(grant.rooms);
+          return next();
+        }
         const token = extractSocketToken(socket);
         const session = token ? await this.sessions.validate(token) : null;
         if (!session) return next(new Error('UNAUTHORIZED'));

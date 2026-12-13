@@ -226,6 +226,15 @@ export class MatchLiveService implements OnApplicationBootstrap, OnModuleDestroy
     return evaluation ? finalOutcome(evaluation.outcome) : (details?.outcome ?? null);
   }
 
+  /** Ce qui empêche de démarrer ce combat (vide s'il a déjà commencé). */
+  async startBlockersOf(matchId: string): Promise<string[]> {
+    const row = await this.prisma.db.match.findUnique({ where: { id: matchId }, include: MATCH_INCLUDE });
+    if (!row || !NOT_STARTED.includes(row.status)) return [];
+    const rules = await matchSandaRules(this.prisma, row.ruleVersionId);
+    const officials = parseOfficials(row.officials) ?? (row.arenaId ? await arenaOfficials(this.prisma, row.arenaId) : null);
+    return this.startBlockers(row, rules, officials);
+  }
+
   private async startBlockers(row: LiveRow | MatchRow, rules: SandaRules | null, officials: MatchOfficialsDto | null): Promise<string[]> {
     const blockers: string[] = [];
     if (row.status === 'SCHEDULED' || !row.redRegistrationId || !row.blueRegistrationId) blockers.push('Les deux athlètes ne sont pas encore connus');

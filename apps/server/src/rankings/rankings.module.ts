@@ -7,5 +7,6 @@ import { RankingsService } from './rankings.service.js';
   imports: [SandaModule],
   controllers: [RankingsController],
   providers: [RankingsService],
+  exports: [RankingsService],
 })
 export class RankingsModule {}

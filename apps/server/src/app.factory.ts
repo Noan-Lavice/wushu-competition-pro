@@ -3,6 +3,7 @@ import type { LogLevel } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import { DISPLAY_APP_PATH } from '@wcp/shared';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
@@ -56,6 +57,9 @@ export async function createApp(config: AppConfig, options: CreateAppOptions = {
   app.useWebSocketAdapter(new ConfiguredIoAdapter(app, config.corsOrigins));
   app.enableShutdownHooks();
 
+  if (options.serveWeb !== false && existsSync(config.displayDistDir)) {
+    app.useStaticAssets(config.displayDistDir, { prefix: DISPLAY_APP_PATH, extensions: ['html'], index: 'index.html' });
+  }
   if (options.serveWeb !== false && existsSync(config.webDistDir)) {
     app.useStaticAssets(config.webDistDir, { extensions: ['html'], index: 'index.html' });
   }
