@@ -10,18 +10,21 @@ import type { RequestMeta } from '../common/request-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import { REALTIME_EVENTS } from '@wcp/shared';
+import { competitionTaoluRules } from '../taolu/taolu-common.js';
 import { competitionSandaRules } from './sanda-common.js';
 
 /** Permission que doit détenir un officiel pour tenir sa fonction sur l'aire. */
 export const REQUIRED_PERMISSION: Partial<Record<OfficialFunction, PermissionCode>> = {
   CENTRAL_REFEREE: PERMISSIONS.MATCHES_EVENTS_VALIDATE,
   SANDA_JUDGE: PERMISSIONS.MATCHES_JUDGE_DECISION,
+  TAOLU_JUDGE: PERMISSIONS.TAOLU_SCORES_SUBMIT,
+  TAOLU_HEAD_JUDGE: PERMISSIONS.TAOLU_SCORES_REVIEW,
   TABLE_SECRETARY: PERMISSIONS.MATCHES_EVENTS_RECORD,
   TIMEKEEPER: PERMISSIONS.MATCHES_TIMER_CONTROL,
   ARENA_MANAGER: PERMISSIONS.MATCHES_MANAGE,
 };
 
-/** Jury d'une aire : arbitre central, juges de côté (sièges), table. */
+/** Jury d'une aire : arbitre central, juges (sièges, groupes Taolu), juge-arbitre Taolu, table. */
 @Injectable()
 export class OfficialsService {
   constructor(
@@ -36,7 +39,7 @@ export class OfficialsService {
     const rows = await this.prisma.db.arenaAssignment.findMany({
       where: { arenaId },
       include: { user: { select: { displayName: true } } },
-      orderBy: [{ function: 'asc' }, { seatNumber: 'asc' }, { createdAt: 'asc' }],
+      orderBy: [{ function: 'asc' }, { panelGroup: 'asc' }, { seatNumber: 'asc' }, { createdAt: 'asc' }],
     });
     const grantsByUser = new Map<string, Awaited<ReturnType<GrantsService['forUser']>>>();
     for (const userId of new Set(rows.map((r) => r.userId))) grantsByUser.set(userId, await this.grants.forUser(userId));
@@ -49,6 +52,7 @@ export class OfficialsService {
         userName: row.user.displayName,
         function: row.function,
         seatNumber: row.seatNumber,
+        panelGroup: row.panelGroup,
         hasRequiredRole: permission ? hasPermission(grantsByUser.get(row.userId) ?? [], permission, { competitionId, arenaId }) : true,
       };
     });
@@ -70,16 +74,36 @@ export class OfficialsService {
         throw new BadRequestException(`Le règlement prévoit ${count} juge(s) de côté : siège 1 à ${count}.`);
       }
     }
-    if (input.function === 'CENTRAL_REFEREE') {
-      const existing = await this.prisma.db.arenaAssignment.findFirst({ where: { arenaId, function: 'CENTRAL_REFEREE' } });
-      if (existing) throw new ConflictException('Cette aire a déjà un arbitre central : retirez-le d’abord.');
+    if (input.function === 'TAOLU_JUDGE') {
+      const rules = await competitionTaoluRules(this.prisma, competitionId).catch(() => null);
+      if (rules) {
+        const panel = rules.rules.panels.find((p) => p.code === input.panelGroup);
+        if (!panel) {
+          throw new BadRequestException(
+            `Groupe de juges inconnu du règlement Taolu : ${input.panelGroup} (groupes prévus : ${rules.rules.panels.map((p) => p.code).join(', ')}).`,
+          );
+        }
+        if (input.seatNumber! > panel.judgesCount) {
+          throw new BadRequestException(`Le règlement prévoit ${panel.judgesCount} juge(s) dans le groupe ${panel.code} : siège 1 à ${panel.judgesCount}.`);
+        }
+      }
+    }
+    if (input.function === 'CENTRAL_REFEREE' || input.function === 'TAOLU_HEAD_JUDGE') {
+      const existing = await this.prisma.db.arenaAssignment.findFirst({ where: { arenaId, function: input.function } });
+      if (existing) {
+        throw new ConflictException(
+          input.function === 'CENTRAL_REFEREE'
+            ? 'Cette aire a déjà un arbitre central : retirez-le d’abord.'
+            : 'Cette aire a déjà un juge-arbitre Taolu : retirez-le d’abord.',
+        );
+      }
     }
     const taken = await this.prisma.db.arenaAssignment.findFirst({
       where: {
         arenaId,
         OR: [
           { userId: input.userId, function: input.function },
-          ...(input.seatNumber !== null ? [{ function: input.function, seatNumber: input.seatNumber }] : []),
+          ...(input.seatNumber !== null ? [{ function: input.function, seatNumber: input.seatNumber, panelGroup: input.panelGroup }] : []),
         ],
       },
     });
@@ -87,12 +111,12 @@ export class OfficialsService {
       throw new ConflictException(
         taken.userId === input.userId && taken.function === input.function
           ? `${user.displayName} est déjà ${OFFICIAL_FUNCTION_LABELS[input.function].toLowerCase()} sur cette aire.`
-          : `Le siège ${input.seatNumber} est déjà occupé.`,
+          : `Le siège ${input.panelGroup ?? ''}${input.seatNumber} est déjà occupé.`,
       );
     }
     await this.prisma.db.$transaction(async (tx) => {
       const created = await tx.arenaAssignment.create({
-        data: { arenaId, userId: input.userId, function: input.function, seatNumber: input.seatNumber },
+        data: { arenaId, userId: input.userId, function: input.function, seatNumber: input.seatNumber, panelGroup: input.panelGroup },
       });
       await this.audit.log(
         { action: 'arena.official.add', actorUserId: auth.user.id, entityType: 'arena', entityId: arenaId, competitionId, after: { assignmentId: created.id, ...input } },
@@ -118,7 +142,7 @@ export class OfficialsService {
           entityType: 'arena',
           entityId: arenaId,
           competitionId,
-          before: { userId: row.userId, function: row.function, seatNumber: row.seatNumber },
+          before: { userId: row.userId, function: row.function, seatNumber: row.seatNumber, panelGroup: row.panelGroup },
         },
         meta,
         tx,

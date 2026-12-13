@@ -127,6 +127,8 @@ enum OfficialFunction {
   CENTRAL_REFEREE
   SANDA_JUDGE
   TAOLU_JUDGE
+  /// Juge-arbitre Taolu (déductions du juge-arbitre, contrôle des notes).
+  TAOLU_HEAD_JUDGE
   TABLE_SECRETARY
   TIMEKEEPER
   OTHER
@@ -186,6 +188,13 @@ enum ScoreEventStatus {
   VALIDATED
   REJECTED
   CANCELLED
+}
+
+/// Méthode utilisée pour fixer l'ordre de passage d'une catégorie Taolu.
+enum StartOrderMethod {
+  DRAW
+  BIB
+  MANUAL
 }
 
 enum PerformanceStatus {
@@ -351,6 +360,11 @@ model User {
   createdCompetitions    Competition[]
   uploadedDocuments      AthleteDocument[]
   drawnBrackets          Bracket[]
+  startOrders            Category[]         @relation("CategoryStartOrderBy")
+  judgeScores            JudgeScore[]       @relation("JudgeScoreAuthor")
+  reviewedJudgeScores    JudgeScore[]       @relation("JudgeScoreReviewer")
+  cancelledDeductions    Deduction[]        @relation("DeductionCancelledBy")
+  publishedRankings      Ranking[]
 
   @@index([isActive])
   @@map("users")
@@ -730,27 +744,33 @@ model WeightCategory {
 /// Catégorie de compétition : l'unité qui produit un tableau Sanda ou un
 /// classement Taolu.
 model Category {
-  id                String         @id @default(uuid(7)) @db.Uuid
-  competitionId     String         @map("competition_id") @db.Uuid
+  id                String            @id @default(uuid(7)) @db.Uuid
+  competitionId     String            @map("competition_id") @db.Uuid
   discipline        Discipline
-  code              String         @db.VarChar(40)
-  name              String         @db.VarChar(200)
+  code              String            @db.VarChar(40)
+  name              String            @db.VarChar(200)
   sex               CategorySex
-  ageCategoryId     String?        @map("age_category_id") @db.Uuid
-  weightCategoryId  String?        @map("weight_category_id") @db.Uuid
+  ageCategoryId     String?           @map("age_category_id") @db.Uuid
+  weightCategoryId  String?           @map("weight_category_id") @db.Uuid
   /// Épreuve Taolu (ex. Changquan, Nanquan, Taijiquan...) — liste configurable.
-  taoluEvent        String?        @map("taolu_event") @db.VarChar(80)
-  weapon            String?        @db.VarChar(80)
-  level             String?        @db.VarChar(80)
-  technicalCategory String?        @map("technical_category") @db.VarChar(80)
-  bracketFormat     BracketFormat? @map("bracket_format")
-  sortOrder         Int            @default(0) @map("sort_order")
-  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  taoluEvent        String?           @map("taolu_event") @db.VarChar(80)
+  weapon            String?           @db.VarChar(80)
+  level             String?           @db.VarChar(80)
+  technicalCategory String?           @map("technical_category") @db.VarChar(80)
+  bracketFormat     BracketFormat?    @map("bracket_format")
+  sortOrder         Int               @default(0) @map("sort_order")
+  /// Ordre de passage Taolu : méthode, graine du tirage, date et auteur.
+  startOrderMethod  StartOrderMethod? @map("start_order_method")
+  startOrderSeed    String?           @map("start_order_seed") @db.VarChar(64)
+  startOrderAt      DateTime?         @map("start_order_at") @db.Timestamptz(3)
+  startOrderById    String?           @map("start_order_by_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   competition      Competition        @relation(fields: [competitionId], references: [id], onDelete: Cascade)
   ageCategory      AgeCategory?       @relation(fields: [ageCategoryId], references: [id], onDelete: SetNull)
   weightCategory   WeightCategory?    @relation(fields: [weightCategoryId], references: [id], onDelete: SetNull)
+  startOrderBy     User?              @relation("CategoryStartOrderBy", fields: [startOrderById], references: [id], onDelete: SetNull)
   registrations    Registration[]
   brackets         Bracket[]
   matches          Match[]
@@ -924,15 +944,17 @@ model Arena {
 
 /// Affectation d'un officiel (compte utilisateur) à une aire, sur un créneau.
 model ArenaAssignment {
-  id        String           @id @default(uuid(7)) @db.Uuid
-  arenaId   String           @map("arena_id") @db.Uuid
-  userId    String           @map("user_id") @db.Uuid
-  function  OfficialFunction
-  /// Siège du juge de côté (1 à N), null pour les autres fonctions.
-  seatNumber Int?            @map("seat_number")
-  startsAt  DateTime?        @map("starts_at") @db.Timestamptz(3)
-  endsAt    DateTime?        @map("ends_at") @db.Timestamptz(3)
-  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  id         String           @id @default(uuid(7)) @db.Uuid
+  arenaId    String           @map("arena_id") @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  function   OfficialFunction
+  /// Siège du juge (1 à N), null pour les autres fonctions.
+  seatNumber Int?             @map("seat_number")
+  /// Groupe de juges Taolu (code du règlement, ex. A, B, C), null hors Taolu.
+  panelGroup String?          @map("panel_group") @db.VarChar(40)
+  startsAt   DateTime?        @map("starts_at") @db.Timestamptz(3)
+  endsAt     DateTime?        @map("ends_at") @db.Timestamptz(3)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
   arena Arena @relation(fields: [arenaId], references: [id], onDelete: Cascade)
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1067,48 +1089,48 @@ model BracketEntry {
 // -----------------------------------------------------------------------------
 
 model Match {
-  id                  String      @id @default(uuid(7)) @db.Uuid
-  competitionId       String      @map("competition_id") @db.Uuid
-  categoryId          String      @map("category_id") @db.Uuid
-  bracketId           String?     @map("bracket_id") @db.Uuid
-  arenaId             String?     @map("arena_id") @db.Uuid
-  ruleVersionId       String?     @map("rule_version_id") @db.Uuid
-  number              Int
-  roundLabel          String?     @map("round_label") @db.VarChar(60)
-  bracketRound        Int?        @map("bracket_round")
-  bracketPosition     Int?        @map("bracket_position")
-  sequence            Int?
-  scheduledAt         DateTime?   @map("scheduled_at") @db.Timestamptz(3)
-  redRegistrationId   String?     @map("red_registration_id") @db.Uuid
-  blueRegistrationId  String?     @map("blue_registration_id") @db.Uuid
-  status              MatchStatus @default(SCHEDULED)
+  id                   String      @id @default(uuid(7)) @db.Uuid
+  competitionId        String      @map("competition_id") @db.Uuid
+  categoryId           String      @map("category_id") @db.Uuid
+  bracketId            String?     @map("bracket_id") @db.Uuid
+  arenaId              String?     @map("arena_id") @db.Uuid
+  ruleVersionId        String?     @map("rule_version_id") @db.Uuid
+  number               Int
+  roundLabel           String?     @map("round_label") @db.VarChar(60)
+  bracketRound         Int?        @map("bracket_round")
+  bracketPosition      Int?        @map("bracket_position")
+  sequence             Int?
+  scheduledAt          DateTime?   @map("scheduled_at") @db.Timestamptz(3)
+  redRegistrationId    String?     @map("red_registration_id") @db.Uuid
+  blueRegistrationId   String?     @map("blue_registration_id") @db.Uuid
+  status               MatchStatus @default(SCHEDULED)
   /// Snapshot des valeurs du règlement au moment de la création du combat.
-  roundsCount         Int         @map("rounds_count")
-  roundDurationSec    Int         @map("round_duration_sec")
-  restDurationSec     Int         @map("rest_duration_sec")
-  winnerCorner        Corner?     @map("winner_corner")
-  winMethod           WinMethod?  @map("win_method")
-  winMethodDetail     String?     @map("win_method_detail") @db.VarChar(200)
-  resultValidatedById String?     @map("result_validated_by_id") @db.Uuid
-  resultValidatedAt   DateTime?   @map("result_validated_at") @db.Timestamptz(3)
-  publishedAt         DateTime?   @map("published_at") @db.Timestamptz(3)
-  nextMatchId         String?     @map("next_match_id") @db.Uuid
-  nextMatchCorner     Corner?     @map("next_match_corner")
+  roundsCount          Int         @map("rounds_count")
+  roundDurationSec     Int         @map("round_duration_sec")
+  restDurationSec      Int         @map("rest_duration_sec")
+  winnerCorner         Corner?     @map("winner_corner")
+  winMethod            WinMethod?  @map("win_method")
+  winMethodDetail      String?     @map("win_method_detail") @db.VarChar(200)
+  resultValidatedById  String?     @map("result_validated_by_id") @db.Uuid
+  resultValidatedAt    DateTime?   @map("result_validated_at") @db.Timestamptz(3)
+  publishedAt          DateTime?   @map("published_at") @db.Timestamptz(3)
+  nextMatchId          String?     @map("next_match_id") @db.Uuid
+  nextMatchCorner      Corner?     @map("next_match_corner")
   /// Perdant envoyé vers un autre combat (combat pour la 3e place).
-  loserNextMatchId    String?     @map("loser_next_match_id") @db.Uuid
-  loserNextMatchCorner Corner?    @map("loser_next_match_corner")
-  isThirdPlace        Boolean     @default(false) @map("is_third_place")
+  loserNextMatchId     String?     @map("loser_next_match_id") @db.Uuid
+  loserNextMatchCorner Corner?     @map("loser_next_match_corner")
+  isThirdPlace         Boolean     @default(false) @map("is_third_place")
   /// État du chronomètre officiel (calculé et enregistré par le serveur).
-  clockState          Json?       @map("clock_state")
+  clockState           Json?       @map("clock_state")
   /// Jury recopié au démarrage du combat (arbitre, juges et sièges, table).
-  officials           Json?
+  officials            Json?
   /// Détail du calcul du résultat (feuilles, rounds, voix, départage).
-  resultDetails       Json?       @map("result_details")
-  decisionReason      String?     @map("decision_reason") @db.VarChar(500)
-  startedAt           DateTime?   @map("started_at") @db.Timestamptz(3)
-  endedAt             DateTime?   @map("ended_at") @db.Timestamptz(3)
-  createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  resultDetails        Json?       @map("result_details")
+  decisionReason       String?     @map("decision_reason") @db.VarChar(500)
+  startedAt            DateTime?   @map("started_at") @db.Timestamptz(3)
+  endedAt              DateTime?   @map("ended_at") @db.Timestamptz(3)
+  createdAt            DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   competition       Competition       @relation(fields: [competitionId], references: [id], onDelete: Restrict)
   category          Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -1246,7 +1268,10 @@ model TaoluPerformance {
   ruleVersionId      String?           @map("rule_version_id") @db.Uuid
   /// Phase (1 = unique ou qualification, 2 = finale...).
   phase              Int               @default(1)
+  /// Ordre de passage dans la catégorie.
   order              Int
+  /// Rang dans le programme de l'aire.
+  sequence           Int?
   event              String?           @db.VarChar(80)
   weapon             String?           @db.VarChar(80)
   status             PerformanceStatus @default(SCHEDULED)
@@ -1257,6 +1282,10 @@ model TaoluPerformance {
   /// Détail du calcul produit par le moteur de règles (traçabilité).
   computationDetails Json?             @map("computation_details")
   computedAt         DateTime?         @map("computed_at") @db.Timestamptz(3)
+  /// Jury recopié au début du passage (juge-arbitre, juges par groupe et siège, table).
+  officials          Json?
+  /// Motif d'une absence (non partant) ou d'une réouverture.
+  statusReason       String?           @map("status_reason") @db.VarChar(500)
   validatedById      String?           @map("validated_by_id") @db.Uuid
   validatedAt        DateTime?         @map("validated_at") @db.Timestamptz(3)
   publishedAt        DateTime?         @map("published_at") @db.Timestamptz(3)
@@ -1274,6 +1303,7 @@ model TaoluPerformance {
 
   @@unique([categoryId, registrationId, phase])
   @@index([arenaId, status])
+  @@index([arenaId, sequence])
   @@index([competitionId])
   @@map("taolu_performances")
 }
@@ -1281,7 +1311,10 @@ model TaoluPerformance {
 model JudgeScore {
   id                String           @id @default(uuid(7)) @db.Uuid
   performanceId     String           @map("performance_id") @db.Uuid
-  judgeId           String           @map("judge_id") @db.Uuid
+  /// Fiche d'officiel (registre des juges), facultative.
+  judgeId           String?          @map("judge_id") @db.Uuid
+  /// Compte qui a saisi la note (le juge assis sur le siège).
+  authorUserId      String           @map("author_user_id") @db.Uuid
   judgeAssignmentId String?          @map("judge_assignment_id") @db.Uuid
   panelGroup        String           @map("panel_group") @db.VarChar(20)
   seatNumber        Int?             @map("seat_number")
@@ -1292,9 +1325,15 @@ model JudgeScore {
   submittedAt       DateTime?        @map("submitted_at") @db.Timestamptz(3)
   receivedAt        DateTime         @default(now()) @map("received_at") @db.Timestamptz(3)
   supersedesId      String?          @unique @map("supersedes_id") @db.Uuid
+  /// Demande de nouvelle saisie du juge-arbitre (note refusée) : motif, auteur, date.
+  reviewReason      String?          @map("review_reason") @db.VarChar(500)
+  reviewedById      String?          @map("reviewed_by_id") @db.Uuid
+  reviewedAt        DateTime?        @map("reviewed_at") @db.Timestamptz(3)
 
   performance     TaoluPerformance @relation(fields: [performanceId], references: [id], onDelete: Restrict)
-  judge           Judge            @relation(fields: [judgeId], references: [id], onDelete: Restrict)
+  judge           Judge?           @relation(fields: [judgeId], references: [id], onDelete: Restrict)
+  author          User             @relation("JudgeScoreAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
+  reviewedBy      User?            @relation("JudgeScoreReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   judgeAssignment JudgeAssignment? @relation(fields: [judgeAssignmentId], references: [id], onDelete: SetNull)
   device          Device?          @relation(fields: [deviceId], references: [id], onDelete: SetNull)
   supersedes      JudgeScore?      @relation("JudgeScoreCorrection", fields: [supersedesId], references: [id], onDelete: Restrict)
@@ -1330,10 +1369,14 @@ model Deduction {
   appliedById   String?   @map("applied_by_id") @db.Uuid
   appliedAt     DateTime  @default(now()) @map("applied_at") @db.Timestamptz(3)
   cancelledAt   DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById String?   @map("cancelled_by_id") @db.Uuid
+  /// Identifiant fourni par l'appareil (renvoi sans doublon).
+  clientEventId String?   @unique @map("client_event_id") @db.Uuid
 
   performance TaoluPerformance @relation(fields: [performanceId], references: [id], onDelete: Restrict)
   judgeScore  JudgeScore?      @relation(fields: [judgeScoreId], references: [id], onDelete: SetNull)
   appliedBy   User?            @relation(fields: [appliedById], references: [id], onDelete: SetNull)
+  cancelledBy User?            @relation("DeductionCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
 
   @@index([performanceId])
   @@map("deductions")
@@ -1361,11 +1404,13 @@ model Ranking {
   computedAt      DateTime     @default(now()) @map("computed_at") @db.Timestamptz(3)
   isPublished     Boolean      @default(false) @map("is_published")
   publishedAt     DateTime?    @map("published_at") @db.Timestamptz(3)
+  publishedById   String?      @map("published_by_id") @db.Uuid
 
   competition  Competition   @relation(fields: [competitionId], references: [id], onDelete: Cascade)
   category     Category?     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   club         Club?         @relation(fields: [clubId], references: [id], onDelete: SetNull)
   registration Registration? @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+  publishedBy  User?         @relation(fields: [publishedById], references: [id], onDelete: SetNull)
 
   @@index([competitionId, scope, version])
   @@index([categoryId])

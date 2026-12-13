@@ -9,7 +9,15 @@ export type MatchStatus = 'SCHEDULED' | 'READY' | 'IN_PROGRESS' | 'PAUSED' | 'FI
 export type WinMethod = 'POINTS' | 'DECISION' | 'TECHNICAL' | 'ABANDON' | 'DISQUALIFICATION' | 'FORFEIT' | 'WALKOVER' | 'OTHER';
 export type BracketFormat = 'SINGLE_ELIMINATION' | 'ROUND_ROBIN' | 'QUALIFICATION' | 'COMBINED';
 export type BracketStatus = 'DRAFT' | 'DRAWN' | 'LOCKED' | 'IN_PROGRESS' | 'COMPLETED';
-export type OfficialFunction = 'ARENA_MANAGER' | 'CENTRAL_REFEREE' | 'SANDA_JUDGE' | 'TAOLU_JUDGE' | 'TABLE_SECRETARY' | 'TIMEKEEPER' | 'OTHER';
+export type OfficialFunction =
+  | 'ARENA_MANAGER'
+  | 'CENTRAL_REFEREE'
+  | 'SANDA_JUDGE'
+  | 'TAOLU_JUDGE'
+  | 'TAOLU_HEAD_JUDGE'
+  | 'TABLE_SECRETARY'
+  | 'TIMEKEEPER'
+  | 'OTHER';
 export type ScoreEventStatus = 'RECORDED' | 'VALIDATED' | 'REJECTED' | 'CANCELLED';
 
 export interface MatchAthleteDto {
@@ -204,6 +212,8 @@ export interface ArenaOfficialDto {
   userName: string;
   function: OfficialFunction;
   seatNumber: number | null;
+  /** Groupe de juges Taolu (ex. A, B, C), null hors Taolu. */
+  panelGroup: string | null;
   /** Le compte détient bien la permission nécessaire sur cette aire. */
   hasRequiredRole: boolean;
 }
@@ -223,6 +233,8 @@ export interface MyArenaDto {
   arenaName: string;
   competitionId: string;
   competitionName: string;
-  functions: { function: OfficialFunction; seatNumber: number | null }[];
+  functions: { function: OfficialFunction; seatNumber: number | null; panelGroup: string | null }[];
   currentMatchId: string | null;
+  /** Passage Taolu en cours sur l'aire (ou le prochain à passer). */
+  currentPerformanceId: string | null;
 }

@@ -26,7 +26,9 @@ import { formatDateTime } from '@/lib/format';
 import { AGE_MODE_LABELS, CATEGORY_SEX_LABELS, formatDay, RULE_VERSION_STATUS_LABELS, RULE_VERSION_STATUS_VARIANTS, SEX_LABELS } from '@/lib/labels';
 import { describeConfigPath, friendlyIssueMessage } from '@/lib/rule-paths';
 import { sandaConfigFromForm, sandaFormFromConfig, type SandaFormState, type StoredSandaRules } from '@/lib/sanda-rules-form';
+import { taoluConfigFromForm, taoluFormFromConfig, type StoredTaoluRules, type TaoluFormState } from '@/lib/taolu-rules-form';
 import { SandaRulesEditor } from './sanda-rules-editor';
+import { TaoluRulesEditor } from './taolu-rules-editor';
 import { ruleVersionHref } from '@/lib/routes';
 
 // État éditable : tout est texte (champs de formulaire), converti à l'enregistrement.
@@ -70,6 +72,7 @@ interface EditorState {
   weightCategories: WeightRow[];
   weighIn: WeighInState;
   sanda: SandaFormState;
+  taolu: TaoluFormState;
 }
 
 interface StoredConfig {
@@ -86,6 +89,7 @@ interface StoredConfig {
   }[];
   weighIn?: { toleranceAboveMaxKg: string; toleranceBelowMinKg: string; minBoundInclusive: boolean; maxBoundInclusive: boolean } | null;
   sanda?: StoredSandaRules | null;
+  taolu?: StoredTaoluRules | null;
 }
 
 function toState(v: RuleVersionDto): EditorState {
@@ -118,6 +122,7 @@ function toState(v: RuleVersionDto): EditorState {
       ? { enabled: true, ...c.weighIn }
       : { enabled: false, toleranceAboveMaxKg: '', toleranceBelowMinKg: '', minBoundInclusive: true, maxBoundInclusive: true },
     sanda: sandaFormFromConfig(c.sanda),
+    taolu: taoluFormFromConfig(c.taolu),
   };
 }
 
@@ -159,6 +164,7 @@ function toBody(s: EditorState) {
           }
         : null,
       sanda: sandaConfigFromForm(s.sanda),
+      taolu: taoluConfigFromForm(s.taolu),
     },
   };
 }
@@ -748,6 +754,15 @@ export function RuleVersionEditor({ id }: { id: string }) {
               errors={Object.fromEntries(errorList.map(([k, v]) => [k, friendlyIssueMessage(v)]))}
             />
           </>
+        ) : null}
+
+        {version.discipline === 'TAOLU' ? (
+          <TaoluRulesEditor
+            value={state.taolu}
+            onChange={(next) => update({ taolu: next })}
+            disabled={disabled}
+            errors={Object.fromEntries(errorList.map(([k, v]) => [k, friendlyIssueMessage(v)]))}
+          />
         ) : null}
       </div>
 

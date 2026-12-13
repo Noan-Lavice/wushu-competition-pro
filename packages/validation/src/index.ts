@@ -6,4 +6,5 @@ export * from './competitions.js';
 export * from './athletes.js';
 export * from './imports.js';
 export * from './sanda.js';
+export * from './taolu.js';
 export { z } from 'zod';

@@ -17,20 +17,41 @@ import { ErrorAlert, Field, LoadingBlock } from '@/components/common';
 import { api } from '@/lib/api';
 import { usePermissions } from '@/lib/auth';
 import { useArenaOfficials, useInvalidateSanda } from '@/lib/sanda';
+import { useInvalidateTaolu, useTaoluRules } from '@/lib/taolu';
 
-const FUNCTIONS: OfficialFunction[] = ['CENTRAL_REFEREE', 'SANDA_JUDGE', 'TABLE_SECRETARY', 'TIMEKEEPER', 'ARENA_MANAGER'];
+const SANDA_FUNCTIONS: OfficialFunction[] = ['CENTRAL_REFEREE', 'SANDA_JUDGE'];
+const TAOLU_FUNCTIONS: OfficialFunction[] = ['TAOLU_HEAD_JUDGE', 'TAOLU_JUDGE'];
+const COMMON_FUNCTIONS: OfficialFunction[] = ['TABLE_SECRETARY', 'TIMEKEEPER', 'ARENA_MANAGER'];
+const ALL_FUNCTIONS = [...SANDA_FUNCTIONS, ...TAOLU_FUNCTIONS, ...COMMON_FUNCTIONS];
+const SEATED: OfficialFunction[] = ['SANDA_JUDGE', 'TAOLU_JUDGE'];
 
-/** Composition du jury d'une aire : arbitre central, juges de côté (sièges), table. */
+/**
+ * Composition du jury d'une aire. Sanda : arbitre central, juges de côté
+ * (sièges). Taolu : juge-arbitre, juges par groupe (A, B, C… selon le
+ * règlement) et siège. Table et chronométreur communs.
+ */
 export function OfficialsDialog({ competition, arena, onClose }: { competition: CompetitionDto; arena: ArenaDto; onClose: () => void }) {
   const { can, canAnywhere } = usePermissions();
   const canManage = can(PERMISSIONS.ARENAS_MANAGE, { competitionId: competition.id, arenaId: arena.id });
   const canListUsers = canAnywhere(PERMISSIONS.USERS_READ);
-  const invalidate = useInvalidateSanda(competition.id);
+  const invalidateSanda = useInvalidateSanda(competition.id);
+  const invalidateTaolu = useInvalidateTaolu(competition.id);
+  const invalidate = () => Promise.all([invalidateSanda(), invalidateTaolu()]);
   const officials = useArenaOfficials(competition.id, arena.id);
+  const hasTaolu = competition.disciplines.includes('TAOLU');
+  const taoluRules = useTaoluRules(competition.id, hasTaolu);
+  const panels = taoluRules.data?.rules?.panels ?? [];
+  const FUNCTIONS = [
+    ...(competition.disciplines.includes('SANDA') ? SANDA_FUNCTIONS : []),
+    ...(hasTaolu ? TAOLU_FUNCTIONS : []),
+    ...COMMON_FUNCTIONS,
+  ];
   const [search, setSearch] = useState('');
   const [userId, setUserId] = useState('');
   const [fn, setFn] = useState<OfficialFunction | ''>('');
   const [seat, setSeat] = useState('');
+  const [group, setGroup] = useState('');
+  const panel = panels.find((p) => p.code === group);
 
   const users = useQuery({
     queryKey: ['users', 'officials-picker', search],
@@ -42,7 +63,12 @@ export function OfficialsDialog({ competition, arena, onClose }: { competition: 
     mutationFn: () =>
       api(`/competitions/${competition.id}/arenas/${arena.id}/officials`, {
         method: 'POST',
-        body: { userId, function: fn, seatNumber: fn === 'SANDA_JUDGE' ? Number(seat) : null },
+        body: {
+          userId,
+          function: fn,
+          seatNumber: fn && SEATED.includes(fn) ? Number(seat) : null,
+          panelGroup: fn === 'TAOLU_JUDGE' ? group : null,
+        },
       }),
     onSuccess: () => {
       toast.success('Officiel ajouté au jury');
@@ -58,7 +84,10 @@ export function OfficialsDialog({ competition, arena, onClose }: { competition: 
   });
 
   const rows = [...(officials.data ?? [])].sort(
-    (a, b) => FUNCTIONS.indexOf(a.function) - FUNCTIONS.indexOf(b.function) || (a.seatNumber ?? 0) - (b.seatNumber ?? 0),
+    (a, b) =>
+      ALL_FUNCTIONS.indexOf(a.function) - ALL_FUNCTIONS.indexOf(b.function) ||
+      (a.panelGroup ?? '').localeCompare(b.panelGroup ?? '') ||
+      (a.seatNumber ?? 0) - (b.seatNumber ?? 0),
   );
   const missingRole = rows.some((r) => !r.hasRequiredRole);
 
@@ -68,8 +97,8 @@ export function OfficialsDialog({ competition, arena, onClose }: { competition: 
         <DialogHeader>
           <DialogTitle>Jury — {arena.name}</DialogTitle>
           <DialogDescription>
-            Le jury est recopié dans chaque combat au moment où il commence. Un juge de côté occupe un siège : sa feuille de
-            pointage porte ce numéro.
+            Le jury est recopié dans chaque combat ou passage au moment où il commence. Un juge occupe un siège (et, en
+            Taolu, un siège dans un groupe de juges) : ses saisies portent ce numéro.
           </DialogDescription>
         </DialogHeader>
         {officials.isLoading ? (
@@ -89,6 +118,7 @@ export function OfficialsDialog({ competition, arena, onClose }: { competition: 
                   <TableRow key={o.id}>
                     <TableCell>
                       {OFFICIAL_FUNCTION_LABELS[o.function]}
+                      {o.panelGroup ? ` — groupe ${o.panelGroup}` : ''}
                       {o.seatNumber ? ` — siège ${o.seatNumber}` : ''}
                     </TableCell>
                     <TableCell>
@@ -157,16 +187,39 @@ export function OfficialsDialog({ competition, arena, onClose }: { competition: 
                   ))}
                 </Select>
               </Field>
-              {fn === 'SANDA_JUDGE' ? (
+              {fn === 'TAOLU_JUDGE' ? (
+                <Field
+                  label="Groupe de juges"
+                  htmlFor="off-group"
+                  hint={taoluRules.data?.problem ?? (panel ? `${panel.label} : ${panel.judgesCount} juge(s)` : undefined)}
+                >
+                  <Select id="off-group" value={group} onChange={(e) => setGroup(e.target.value)}>
+                    <option value="">Choisir…</option>
+                    {panels.map((p) => (
+                      <option key={p.code} value={p.code}>
+                        {p.code} — {p.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              ) : null}
+              {fn && SEATED.includes(fn) ? (
                 <Field label="Siège" htmlFor="off-seat">
-                  <Input id="off-seat" type="number" min={1} max={9} value={seat} onChange={(e) => setSeat(e.target.value)} />
+                  <Input
+                    id="off-seat"
+                    type="number"
+                    min={1}
+                    max={fn === 'TAOLU_JUDGE' ? (panel?.judgesCount ?? 15) : 9}
+                    value={seat}
+                    onChange={(e) => setSeat(e.target.value)}
+                  />
                 </Field>
               ) : null}
               <div className="sm:col-span-2">
                 <ErrorAlert error={add.error} />
               </div>
               <div className="sm:col-span-2">
-                <Button type="submit" disabled={!userId || !fn || (fn === 'SANDA_JUDGE' && !seat) || add.isPending}>
+                <Button type="submit" disabled={!userId || !fn || (SEATED.includes(fn) && !seat) || (fn === 'TAOLU_JUDGE' && !group) || add.isPending}>
                   {add.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
                   Ajouter au jury
                 </Button>

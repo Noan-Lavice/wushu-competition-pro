@@ -55,20 +55,38 @@ export type ScheduleMatchesInput = z.infer<typeof scheduleMatchesSchema>;
 export const reorderArenaSchema = z.object({ matchIds: z.array(idSchema).max(1000) });
 export type ReorderArenaInput = z.infer<typeof reorderArenaSchema>;
 
-export const officialFunctionSchema = z.enum(['CENTRAL_REFEREE', 'SANDA_JUDGE', 'TABLE_SECRETARY', 'TIMEKEEPER', 'ARENA_MANAGER']);
+export const officialFunctionSchema = z.enum([
+  'CENTRAL_REFEREE',
+  'SANDA_JUDGE',
+  'TAOLU_JUDGE',
+  'TAOLU_HEAD_JUDGE',
+  'TABLE_SECRETARY',
+  'TIMEKEEPER',
+  'ARENA_MANAGER',
+]);
+
+const SEATED = new Set(['SANDA_JUDGE', 'TAOLU_JUDGE']);
 
 export const arenaOfficialSchema = z
   .object({
     userId: idSchema,
     function: officialFunctionSchema,
-    seatNumber: z.number().int().min(1).max(9).nullable().default(null),
+    seatNumber: z.number().int().min(1).max(15).nullable().default(null),
+    /** Groupe de juges Taolu (code du règlement). */
+    panelGroup: ruleCodeSchema.nullable().default(null),
   })
   .superRefine((value, ctx) => {
-    if (value.function === 'SANDA_JUDGE' && value.seatNumber === null) {
+    if (SEATED.has(value.function) && value.seatNumber === null) {
       ctx.addIssue({ code: 'custom', message: 'Indiquez le siège du juge', path: ['seatNumber'] });
     }
-    if (value.function !== 'SANDA_JUDGE' && value.seatNumber !== null) {
-      ctx.addIssue({ code: 'custom', message: 'Seuls les juges de côté ont un siège', path: ['seatNumber'] });
+    if (!SEATED.has(value.function) && value.seatNumber !== null) {
+      ctx.addIssue({ code: 'custom', message: 'Seuls les juges ont un siège', path: ['seatNumber'] });
+    }
+    if (value.function === 'TAOLU_JUDGE' && value.panelGroup === null) {
+      ctx.addIssue({ code: 'custom', message: 'Indiquez le groupe de juges', path: ['panelGroup'] });
+    }
+    if (value.function !== 'TAOLU_JUDGE' && value.panelGroup !== null) {
+      ctx.addIssue({ code: 'custom', message: 'Seuls les juges Taolu appartiennent à un groupe', path: ['panelGroup'] });
     }
   });
 export type ArenaOfficialInput = z.infer<typeof arenaOfficialSchema>;

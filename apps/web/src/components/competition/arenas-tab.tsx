@@ -109,7 +109,7 @@ export function ArenasTab({ competition }: { competition: CompetitionDto }) {
   const [editing, setEditing] = useState<ArenaDto | 'new' | null>(null);
   const [removing, setRemoving] = useState<ArenaDto | null>(null);
   const [jury, setJury] = useState<ArenaDto | null>(null);
-  const sanda = competition.disciplines.includes('SANDA');
+  const sanda = competition.disciplines.includes('SANDA') || competition.disciplines.includes('TAOLU');
   const showActions = canManage || sanda;
   const nextNumber = Math.max(0, ...(arenas ?? []).map((a) => a.number)) + 1;
 

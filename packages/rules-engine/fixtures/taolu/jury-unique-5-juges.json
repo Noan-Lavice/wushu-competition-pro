@@ -1,0 +1,87 @@
+{
+  "titre": "Jury unique de 5 juges, moyenne sans la note la plus haute ni la plus basse",
+  "source": "Jeu de test construit à la main pour vérifier le moteur. Règles et notes fictives.",
+  "officiel": false,
+  "regles": {
+    "panels": [
+      {
+        "code": "J",
+        "label": "Jury",
+        "judgesCount": 5,
+        "entry": "SCORE",
+        "minScore": "0",
+        "maxScore": "10",
+        "step": "0.01",
+        "aggregation": "AVERAGE",
+        "dropHighest": 1,
+        "dropLowest": 1,
+        "rounding": { "decimals": 3, "mode": "TRUNCATE" },
+        "weight": "1"
+      }
+    ],
+    "headJudge": { "required": true },
+    "headDeductionTypes": [{ "code": "TEMPS", "label": "Temps non respecté", "value": "0.1" }],
+    "final": { "rounding": { "decimals": 3, "mode": "TRUNCATE" }, "minimum": "0" },
+    "ranking": {
+      "tieBreakers": [{ "type": "EXCLUDED_AVERAGE_HIGHER", "panelCode": "J" }, { "type": "FEWER_HEAD_DEDUCTIONS" }],
+      "unresolvedTie": "SHARED"
+    }
+  },
+  "passages": [
+    {
+      "athlete": "Athlète 1",
+      "notes": [
+        { "groupe": "J", "siege": 1, "note": "8.60" },
+        { "groupe": "J", "siege": 2, "note": "8.70" },
+        { "groupe": "J", "siege": 3, "note": "8.65" },
+        { "groupe": "J", "siege": 4, "note": "8.55" },
+        { "groupe": "J", "siege": 5, "note": "8.75" }
+      ],
+      "deductionsJugeArbitre": [],
+      "attendu": { "groupes": { "J": "8.650" }, "finale": "8.650" }
+    },
+    {
+      "athlete": "Athlète 2",
+      "notes": [
+        { "groupe": "J", "siege": 1, "note": "8.62" },
+        { "groupe": "J", "siege": 2, "note": "8.64" },
+        { "groupe": "J", "siege": 3, "note": "8.69" },
+        { "groupe": "J", "siege": 4, "note": "8.50" },
+        { "groupe": "J", "siege": 5, "note": "8.90" }
+      ],
+      "deductionsJugeArbitre": [],
+      "attendu": { "groupes": { "J": "8.650" }, "finale": "8.650" }
+    },
+    {
+      "athlete": "Athlète 3",
+      "notes": [
+        { "groupe": "J", "siege": 1, "note": "8.81" },
+        { "groupe": "J", "siege": 2, "note": "8.79" },
+        { "groupe": "J", "siege": 3, "note": "8.84" },
+        { "groupe": "J", "siege": 4, "note": "8.80" },
+        { "groupe": "J", "siege": 5, "note": "8.86" }
+      ],
+      "deductionsJugeArbitre": ["TEMPS"],
+      "attendu": { "groupes": { "J": "8.816" }, "finale": "8.716" }
+    },
+    {
+      "athlete": "Athlète 4",
+      "notes": [
+        { "groupe": "J", "siege": 1, "note": "7.90" },
+        { "groupe": "J", "siege": 2, "note": "7.95" },
+        { "groupe": "J", "siege": 3, "note": "8.00" },
+        { "groupe": "J", "siege": 4, "note": "7.85" },
+        { "groupe": "J", "siege": 5, "note": "8.05" }
+      ],
+      "deductionsJugeArbitre": [],
+      "attendu": { "groupes": { "J": "7.950" }, "finale": "7.950" }
+    }
+  ],
+  "decisions": [],
+  "classementAttendu": [
+    { "athlete": "Athlète 3", "rang": 1 },
+    { "athlete": "Athlète 2", "rang": 2 },
+    { "athlete": "Athlète 1", "rang": 3 },
+    { "athlete": "Athlète 4", "rang": 4 }
+  ]
+}

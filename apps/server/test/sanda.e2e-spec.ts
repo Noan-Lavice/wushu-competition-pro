@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { REALTIME_EVENTS, REALTIME_NAMESPACE } from '@wcp/shared';
-import type { BracketDto, MatchStateDto, MatchSummaryDto } from '@wcp/types';
+import type { BracketDto, CategoryRankingDto, CompetitionRankingsDto, MatchStateDto, MatchSummaryDto } from '@wcp/types';
 import { io, type Socket } from 'socket.io-client';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -349,6 +349,24 @@ describe('Module Sanda', () => {
     expect(done.podium.map((p) => p.rank)).toEqual([1, 2, 3]);
     const winnerReg = (other === 'RED' ? decided.body.match.red : decided.body.match.blue).registrationId;
     expect(done.podium[0]!.registrationId).toBe(winnerReg);
+
+    // Classement de la catégorie (phase 4) : médailles, publication versionnée, tableau des médailles.
+    const ranking = (await admin.get(url(`/categories/${m60}/ranking`)).expect(200)).body as CategoryRankingDto;
+    expect(ranking.blockers).toEqual([]);
+    expect(ranking.rows.filter((r) => r.rank !== null).map((r) => [r.rank, r.medal])).toEqual([
+      [1, 'GOLD'],
+      [2, 'SILVER'],
+      [3, 'BRONZE'],
+    ]);
+    expect(ranking.rows[0]!.registrationId).toBe(winnerReg);
+    expect(ranking.rows.filter((r) => r.rank === null).every((r) => r.note === 'Éliminé')).toBe(true);
+    const published = await admin.post(url(`/categories/${m60}/ranking/publish`)).set(CSRF).send({});
+    expect(published.status, JSON.stringify(published.body)).toBe(201);
+    expect(published.body.published.version).toBe(1);
+    expect(published.body.outdated).toBe(false);
+    const overall = (await admin.get(url('/rankings?discipline=SANDA')).expect(200)).body as CompetitionRankingsDto;
+    expect(overall.clubs.reduce((n, c) => n + c.total, 0)).toBe(3);
+    expect(overall.categories.find((c) => c.categoryId === m60)!.podium.map((p) => p.medal)).toEqual(['GOLD', 'SILVER', 'BRONZE']);
   });
 
   it('protège les événements et la chronologie en base (ni suppression ni réécriture)', async () => {

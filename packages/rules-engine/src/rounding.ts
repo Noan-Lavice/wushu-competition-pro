@@ -59,3 +59,40 @@ export function roundScaled(value: bigint, decimals: number, mode: RoundingMode)
 export function round(value: number | string, decimals: number, mode: RoundingMode): number {
   return fromScaled(roundScaled(toScaled(value), decimals, mode));
 }
+
+/**
+ * Arrondit exactement le quotient `numerator / denominator` (numérateur à
+ * l'échelle interne, dénominateur entier) à `decimals` décimales. Sert aux
+ * moyennes : 25,55 / 3 n'a pas d'écriture décimale finie, on garde donc le
+ * reste de la division pour décider de l'arrondi sans approximation.
+ */
+export function roundRatio(numerator: bigint, denominator: bigint, decimals: number, mode: RoundingMode): bigint {
+  if (denominator <= 0n) throw new RangeError('Dénominateur invalide');
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > INTERNAL_DECIMALS) {
+    throw new RangeError(`Nombre de décimales invalide : ${decimals}`);
+  }
+  if (numerator < 0n) return -roundRatio(-numerator, denominator, decimals, mode);
+  const step = 10n ** BigInt(INTERNAL_DECIMALS - decimals);
+  const divisor = denominator * step;
+  const quotient = numerator / divisor;
+  const twiceRemainder = (numerator % divisor) * 2n;
+  let rounded = quotient;
+  if (mode === 'HALF_UP') {
+    if (twiceRemainder >= divisor) rounded += 1n;
+  } else if (mode === 'HALF_EVEN') {
+    if (twiceRemainder > divisor || (twiceRemainder === divisor && quotient % 2n === 1n)) rounded += 1n;
+  }
+  return rounded * step;
+}
+
+/** Valeur interne écrite en décimal : `decimals` chiffres après la virgule, ou sans zéros inutiles. */
+export function formatScaled(value: bigint, decimals?: number): string {
+  const negative = value < 0n;
+  const abs = negative ? -value : value;
+  const intPart = abs / INTERNAL_SCALE;
+  let frac = (abs % INTERNAL_SCALE).toString().padStart(INTERNAL_DECIMALS, '0');
+  if (decimals === undefined) frac = frac.replace(/0+$/, '');
+  else frac = frac.slice(0, decimals).padEnd(decimals, '0');
+  const text = frac.length > 0 ? `${intPart}.${frac}` : `${intPart}`;
+  return negative && abs !== 0n ? `-${text}` : text;
+}

@@ -173,7 +173,7 @@ export function AppShell({ user, children }: { user: AuthUserDto; children: Reac
 
   return (
     <div className="flex min-h-screen">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 lg:block">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 lg:block print:hidden">
         <Sidebar />
       </aside>
       {mobileOpen ? (
@@ -185,8 +185,8 @@ export function AppShell({ user, children }: { user: AuthUserDto; children: Reac
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64 print:pl-0">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6 print:hidden">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Menu">
             <Menu />
           </Button>

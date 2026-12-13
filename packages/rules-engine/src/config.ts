@@ -2,10 +2,11 @@ import { z } from 'zod';
 import { ruleCodeSchema } from './codes.js';
 import { pendingValidationPointSchema } from './rule-version.js';
 import { sandaBlockers, sandaRulesIssues, sandaRulesSchema } from './sanda.js';
+import { taoluBlockers, taoluRulesIssues, taoluRulesSchema } from './taolu.js';
 
 /**
  * Contenu d'une version de règlement : âge, catégories, pesée (phase 2), règles
- * de combat Sanda (phase 3). La partie Taolu (phase 4) s'ajoutera ici.
+ * de combat Sanda (phase 3), règles de notation Taolu (phase 4).
  *
  * Aucune valeur réglementaire n'a de valeur par défaut : l'organisateur saisit
  * celles de son règlement. Ce qui n'est pas encore confirmé va dans
@@ -70,6 +71,8 @@ export const ruleVersionConfigSchema = z
     weighIn: weighInRulesSchema.nullable().default(null),
     /** Règles de combat Sanda (phase 3). */
     sanda: sandaRulesSchema.nullable().default(null),
+    /** Règles de notation Taolu (phase 4). */
+    taolu: taoluRulesSchema.nullable().default(null),
   })
   .superRefine((config, ctx) => {
     const ageCodes = new Set<string>();
@@ -106,6 +109,11 @@ export const ruleVersionConfigSchema = z
         ctx.addIssue({ code: 'custom', message: issue.message, path: ['sanda', ...issue.path] });
       }
     }
+    if (config.taolu) {
+      for (const issue of taoluRulesIssues(config.taolu)) {
+        ctx.addIssue({ code: 'custom', message: issue.message, path: ['taolu', ...issue.path] });
+      }
+    }
   });
 
 export type RuleVersionConfig = z.infer<typeof ruleVersionConfigSchema>;
@@ -126,5 +134,6 @@ export function validationBlockers(discipline: Discipline, config: RuleVersionCo
     blockers.push('Les règles de pesée (tolérance et bornes) doivent être renseignées pour le Sanda');
   }
   if (discipline === 'SANDA') blockers.push(...sandaBlockers(config.sanda));
+  if (discipline === 'TAOLU') blockers.push(...taoluBlockers(config.taolu));
   return blockers;
 }

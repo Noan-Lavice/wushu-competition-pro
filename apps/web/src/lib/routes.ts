@@ -13,3 +13,13 @@ export const matchSheetHref = (competitionId: string, matchId: string) =>
 /** Pupitre plein écran d'un officiel : suit le combat en cours sur son aire. */
 export const judgePadHref = (competitionId: string, arenaId: string) =>
   `/pupitre/?competition=${encodeURIComponent(competitionId)}&aire=${encodeURIComponent(arenaId)}`;
+
+export const performanceSheetHref = (competitionId: string, performanceId: string) =>
+  `/passages/fiche/?competition=${encodeURIComponent(competitionId)}&id=${encodeURIComponent(performanceId)}`;
+
+/** Pupitre plein écran d'un juge Taolu : suit le passage en cours sur son aire. */
+export const taoluPadHref = (competitionId: string, arenaId: string) =>
+  `/pupitre-taolu/?competition=${encodeURIComponent(competitionId)}&aire=${encodeURIComponent(arenaId)}`;
+
+export const resultsHref = (competitionId?: string, categoryId?: string) =>
+  `/resultats/${competitionId ? `?competition=${encodeURIComponent(competitionId)}${categoryId ? `&categorie=${encodeURIComponent(categoryId)}` : ''}` : ''}`;

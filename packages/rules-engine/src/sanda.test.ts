@@ -255,7 +255,7 @@ describe('Sanda — règlement', () => {
   it('bloque la validation d’une version Sanda sans règles de combat ou sans événement à points', () => {
     const noSanda = ruleVersionConfigSchema.parse(base);
     expect(validationBlockers('SANDA', noSanda)).toContain('Les règles de combat Sanda (durées, événements, décision) doivent être renseignées');
-    expect(validationBlockers('TAOLU', noSanda)).toEqual([]);
+    expect(validationBlockers('TAOLU', noSanda)).not.toContain('Les règles de combat Sanda (durées, événements, décision) doivent être renseignées');
 
     const noPoints = {
       ...rules(),

@@ -26,8 +26,11 @@ import { RegistrationsTab } from './registrations-tab';
 import { WeighInsTab } from './weigh-ins-tab';
 import { BracketsTab } from '@/components/sanda/brackets-tab';
 import { ScheduleTab } from '@/components/sanda/schedule-tab';
+import { StartOrderTab } from '@/components/taolu/start-order-tab';
+import { TaoluScheduleTab } from '@/components/taolu/taolu-schedule-tab';
+import { RankingsView } from '@/components/results/rankings-view';
 
-type TabValue = 'general' | 'aires' | 'categories' | 'inscriptions' | 'pesees' | 'tableaux' | 'programme';
+type TabValue = 'general' | 'aires' | 'categories' | 'inscriptions' | 'pesees' | 'tableaux' | 'programme' | 'ordre' | 'programme-taolu' | 'resultats';
 
 /** Une compétition terminée ou archivée n'est plus modifiable. */
 export function isLocked(competition: CompetitionDto): boolean {
@@ -221,7 +224,14 @@ export function CompetitionDetail({ id, initialTab }: { id: string; initialTab: 
   if (can(PERMISSIONS.REGISTRATIONS_READ, ctx)) items.push({ value: 'inscriptions', label: 'Inscriptions' });
   if (competition.disciplines.includes('SANDA') && can(PERMISSIONS.WEIGHINS_READ, ctx)) items.push({ value: 'pesees', label: 'Pesées' });
   if (competition.disciplines.includes('SANDA') && can(PERMISSIONS.BRACKETS_READ, ctx)) items.push({ value: 'tableaux', label: 'Tableaux' });
-  if (competition.disciplines.includes('SANDA') && can(PERMISSIONS.MATCHES_READ, ctx)) items.push({ value: 'programme', label: 'Programme' });
+  if (competition.disciplines.includes('SANDA') && can(PERMISSIONS.MATCHES_READ, ctx)) {
+    items.push({ value: 'programme', label: competition.disciplines.includes('TAOLU') ? 'Programme Sanda' : 'Programme' });
+  }
+  if (competition.disciplines.includes('TAOLU') && can(PERMISSIONS.TAOLU_READ, ctx)) {
+    items.push({ value: 'ordre', label: 'Ordre de passage' });
+    items.push({ value: 'programme-taolu', label: competition.disciplines.includes('SANDA') ? 'Programme Taolu' : 'Programme' });
+  }
+  if (can(PERMISSIONS.RESULTS_READ, ctx)) items.push({ value: 'resultats', label: 'Résultats' });
   const current = items.some((i) => i.value === tab) ? tab : 'general';
 
   return (
@@ -239,7 +249,7 @@ export function CompetitionDetail({ id, initialTab }: { id: string; initialTab: 
           </span>
         }
       />
-      <Tabs className="mb-6 h-auto flex-wrap" items={items} value={current} onChange={setTab} />
+      <Tabs className="mb-6 h-auto flex-wrap print:hidden" items={items} value={current} onChange={setTab} />
       {current === 'general' ? <GeneralTab competition={competition} /> : null}
       {current === 'aires' ? <ArenasTab competition={competition} /> : null}
       {current === 'categories' ? <CategoriesTab competition={competition} /> : null}
@@ -247,6 +257,9 @@ export function CompetitionDetail({ id, initialTab }: { id: string; initialTab: 
       {current === 'pesees' ? <WeighInsTab competition={competition} /> : null}
       {current === 'tableaux' ? <BracketsTab competition={competition} /> : null}
       {current === 'programme' ? <ScheduleTab competition={competition} /> : null}
+      {current === 'ordre' ? <StartOrderTab competition={competition} /> : null}
+      {current === 'programme-taolu' ? <TaoluScheduleTab competition={competition} /> : null}
+      {current === 'resultats' ? <RankingsView key={competition.id} competitionId={competition.id} categoryId={null} fixedCompetition /> : null}
     </>
   );
 }

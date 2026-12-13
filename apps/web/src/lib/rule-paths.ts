@@ -20,6 +20,32 @@ const FIELD_LABELS: Record<string, string> = {
   'config.sanda.decision.roundsToWin': 'Sanda — rounds gagnés pour la victoire',
   'config.sanda.decision.extraRounds': 'Sanda — rounds supplémentaires',
   'config.sanda.bracket.thirdPlace': 'Sanda — 3e place',
+  'config.taolu': 'Taolu — règles de notation',
+  'config.taolu.panels': 'Taolu — groupes de juges',
+  'config.taolu.headJudge.required': 'Taolu — juge-arbitre obligatoire',
+  'config.taolu.final.rounding.decimals': 'Taolu — note finale, décimales',
+  'config.taolu.final.rounding.mode': 'Taolu — note finale, arrondi',
+  'config.taolu.final.minimum': 'Taolu — note finale minimale',
+  'config.taolu.ranking.unresolvedTie': 'Taolu — égalité qui subsiste',
+};
+
+const TAOLU_PANEL_FIELDS: Record<string, string> = {
+  code: 'code',
+  label: 'libellé',
+  judgesCount: 'nombre de juges',
+  entry: 'saisie des juges',
+  minScore: 'note minimale',
+  maxScore: 'note maximale',
+  step: 'pas de saisie',
+  aggregation: 'calcul',
+  dropHighest: 'notes hautes exclues',
+  dropLowest: 'notes basses exclues',
+  agreementMin: 'accord des juges',
+  'rounding.decimals': 'décimales',
+  'rounding.mode': 'arrondi',
+  weight: 'coefficient',
+  components: 'composantes',
+  deductionTypes: 'déductions',
 };
 
 const SANDA_EVENT_FIELDS: Record<string, string> = {
@@ -74,6 +100,21 @@ export function describeConfigPath(path: string): string {
     const which = sanda[1].endsWith('roundTieBreakers') ? 'départage d’un round' : 'départage du combat';
     return `Sanda — ${which} n°${n}`;
   }
+  const panel = /^config\.taolu\.panels\.(\d+)\.?(.*)$/.exec(path);
+  if (panel) {
+    const rest = panel[2] ?? '';
+    const sub = /^(components|deductionTypes)\.(\d+)\.(.*)$/.exec(rest);
+    const field = sub
+      ? `${sub[1] === 'components' ? 'composante' : 'déduction'} n°${Number(sub[2]) + 1} — ${sub[3] === 'value' ? 'valeur' : sub[3] === 'label' ? 'libellé' : sub[3]}`
+      : (TAOLU_PANEL_FIELDS[rest] ?? rest);
+    return `Taolu — groupe de juges n°${Number(panel[1]) + 1}${field ? ` — ${field}` : ''}`;
+  }
+  const taolu = /^config\.taolu\.(headDeductionTypes|ranking\.tieBreakers)\.(\d+)\.?(.*)$/.exec(path);
+  if (taolu) {
+    const n = Number(taolu[2]) + 1;
+    return taolu[1] === 'headDeductionTypes' ? `Taolu — déduction du juge-arbitre n°${n}${taolu[3] ? ` — ${taolu[3]}` : ''}` : `Taolu — critère de départage n°${n}`;
+  }
+  if (path.startsWith('config.taolu')) return `Taolu (${path.slice('config.taolu.'.length) || 'règles'})`;
   if (path.startsWith('config.sanda')) return `Sanda (${path.slice('config.sanda.'.length) || 'règles'})`;
   return path;
 }

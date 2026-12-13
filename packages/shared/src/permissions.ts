@@ -73,6 +73,9 @@ export const PERMISSIONS = {
   TAOLU_MANAGE: 'taolu.manage',
   TAOLU_SCORES_SUBMIT: 'taolu.scores.submit',
   TAOLU_SCORES_VALIDATE: 'taolu.scores.validate',
+  TAOLU_PERFORMANCE_CONTROL: 'taolu.performance.control',
+  TAOLU_DEDUCTIONS_RECORD: 'taolu.deductions.record',
+  TAOLU_SCORES_REVIEW: 'taolu.scores.review',
 
   // Résultats et classements
   RESULTS_READ: 'results.read',
@@ -180,6 +183,9 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = Object.fr
   { code: P.TAOLU_MANAGE, module: 'taolu', label: 'Gérer les passages', description: 'Organiser les passages et les jurys.', sensitive: false },
   { code: P.TAOLU_SCORES_SUBMIT, module: 'taolu', label: 'Saisir une note', description: 'Saisir sa note de juge (selon son affectation).', sensitive: false },
   { code: P.TAOLU_SCORES_VALIDATE, module: 'taolu', label: 'Valider les notes', description: 'Valider la note finale d’un passage.', sensitive: true },
+  { code: P.TAOLU_PERFORMANCE_CONTROL, module: 'taolu', label: 'Conduire les passages', description: 'Appeler l’athlète, lancer et terminer un passage, déclarer un absent.', sensitive: false },
+  { code: P.TAOLU_DEDUCTIONS_RECORD, module: 'taolu', label: 'Saisir les déductions du juge-arbitre', description: 'Appliquer ou annuler une déduction du juge-arbitre.', sensitive: false },
+  { code: P.TAOLU_SCORES_REVIEW, module: 'taolu', label: 'Contrôler les notes des juges', description: 'Refuser la note d’un juge et lui demander une nouvelle saisie.', sensitive: true },
 
   { code: P.RESULTS_READ, module: 'results', label: 'Consulter les résultats', description: 'Voir résultats et classements.', sensitive: false },
   { code: P.RESULTS_PUBLISH, module: 'results', label: 'Publier les résultats', description: 'Publier les résultats validés.', sensitive: true },
