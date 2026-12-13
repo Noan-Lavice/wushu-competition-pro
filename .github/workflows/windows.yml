@@ -1,0 +1,107 @@
+# Installateur Windows du serveur (Node.js et PostgreSQL embarqués), construit
+# puis essayé sur un vrai Windows : installation silencieuse, démarrage,
+# connexion, sauvegarde, restauration, HTTPS, arrêt, désinstallation et
+# réinstallation sur les données conservées.
+# L'installateur, le rapport d'essai et les journaux sont publiés dans une
+# « pré-version » GitHub (page Releases).
+name: Installateur Windows
+
+on:
+  push:
+    branches: [phase-7-installation]
+    tags: ['v*']
+  pull_request:
+    paths:
+      - 'infrastructure/windows/**'
+      - 'apps/server/**'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: '1'
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  windows:
+    name: Installateur Windows
+    runs-on: windows-2025
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Dépendances et construction
+        shell: pwsh
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm turbo run build --filter=@wcp/server... --filter=@wcp/web... --filter=@wcp/public-display...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+          (Get-Item $iscc).VersionInfo.ProductVersion
+      - name: Paquet et installateur
+        id: paquet
+        shell: powershell
+        run: |
+          .\infrastructure\windows\construire-paquet.ps1 -Sortie "$env:RUNNER_TEMP\windows"
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "version=$version" | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT
+          $exe = Get-ChildItem "$env:RUNNER_TEMP\windows\*.exe" | Select-Object -First 1
+          "installateur=$($exe.FullName)" | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT
+      - name: Essai de l'installateur
+        id: essai
+        shell: powershell
+        run: .\infrastructure\windows\tester-installation.ps1 -Installateur "${{ steps.paquet.outputs.installateur }}" -Sortie "$env:RUNNER_TEMP\essai"
+      - name: Rapport et fichiers à publier
+        if: always() && steps.paquet.outcome == 'success'
+        shell: pwsh
+        run: |
+          $out = New-Item -ItemType Directory -Force publication
+          Copy-Item "${{ steps.paquet.outputs.installateur }}" $out
+          $essai = "$env:RUNNER_TEMP\essai"
+          if (Test-Path "$essai\rapport-essai.md") {
+            Get-Content "$essai\rapport-essai.md" -Encoding utf8 | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+            Copy-Item "$essai\rapport-essai.md" $out
+            Get-ChildItem "$essai\*.png" | Copy-Item -Destination $out
+            Compress-Archive -Path "$essai\*" -DestinationPath "$out\journaux-essai-windows.zip" -Force
+          }
+          Get-ChildItem $out | Format-Table Name, Length
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows
+          path: publication/
+          if-no-files-found: ignore
+      - uses: softprops/action-gh-release@v3
+        if: always() && steps.paquet.outcome == 'success' && github.event_name != 'pull_request'
+        with:
+          tag_name: windows-v${{ steps.paquet.outputs.version }}-essai.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Serveur Windows ${{ steps.paquet.outputs.version }} — essai ${{ github.run_number }}
+          prerelease: true
+          body: |
+            Installateur du serveur Wushu Competition Pro pour Windows 10 / 11 (64 bits), version ${{ steps.paquet.outputs.version }} (construction ${{ github.run_number }}, commit ${{ github.sha }}).
+
+            Essai automatique sur le runner Windows de GitHub : **${{ steps.essai.outcome == 'success' && 'réussi' || 'en échec (voir rapport-essai.md)' }}**.
+            Pas encore essayé sur un PC d'organisateur ni avec de vraies tablettes : à réserver aux essais.
+
+            * `WushuCompetitionPro-${{ steps.paquet.outputs.version }}-installation.exe` : installateur (Node.js et PostgreSQL 16 inclus). Non signé : Windows SmartScreen affiche un avertissement (« Informations complémentaires », puis « Exécuter quand même »).
+            * `rapport-essai.md` : étapes essayées et résultats.
+            * `capture-*.png` : interface servie par le serveur installé (HTTPS avec l'autorité locale, écran public).
+            * `journaux-essai-windows.zip` : journaux de l'installation et du serveur pendant l'essai.
+          files: |
+            publication/*

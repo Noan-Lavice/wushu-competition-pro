@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      marked:
+        specifier: ^18.4.1
+        version: 18.4.1
       prettier:
         specifier: ^3.7.4
         version: 3.10.2
@@ -190,6 +193,9 @@ importers:
       '@nestjs/websockets':
         specifier: ^12.6.3
         version: 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(@nestjs/platform-socket.io@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@peculiar/asn1-schema':
+        specifier: ^3.1.0
+        version: 3.1.0(asn1js@4.1.0)
       '@peculiar/x509':
         specifier: ^3.1.0
         version: 3.1.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(asn1js@4.1.0)
@@ -208,6 +214,9 @@ importers:
       '@wcp/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      asn1js:
+        specifier: ^4.1.0
+        version: 4.1.0
       cookie:
         specifier: ^2.0.2
         version: 2.0.2
@@ -220,6 +229,9 @@ importers:
       helmet:
         specifier: ^9.0.0
         version: 9.0.0
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -260,9 +272,6 @@ importers:
       '@wcp/sync':
         specifier: workspace:*
         version: link:../../packages/sync
-      pg:
-        specifier: ^8.23.1
-        version: 8.23.1
       socket.io-client:
         specifier: ^4.8.4
         version: 4.8.4
@@ -4367,6 +4376,11 @@ packages:
 
   magic-string@1.4.1:
     resolution: {integrity: sha512-8lyCu36ErXR0J9uaGKlKQoiLZKmtI63YGLE8G2o9jyRPdr4X47LusSOwgOJOzcVtp81fTAAjxR7BwKz682Jhow==}
+
+  marked@18.4.1:
+    resolution: {integrity: sha512-t0LCLuEv9HH38OZDnLhwUQZ/bwCeg0tK8eY3ssZHKEtiYW0nS5CKWqwETSt/pP6OC46Zwa26S1m5bwbjKTJgPA==}
+    engines: {node: '>= 20'}
+    hasBin: true
 
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
@@ -10072,6 +10086,8 @@ snapshots:
   magic-string@1.4.1:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  marked@18.4.1: {}
 
   math-intrinsics@1.1.0: {}
 

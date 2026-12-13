@@ -1,5 +1,6 @@
 import 'reflect-metadata';
-import { existsSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, renameSync, statSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { Logger } from '@nestjs/common';
 import { applyMigrations, createPrismaClient, seedDatabase } from '@wcp/database';
 import { APP_NAME, APP_VERSION } from '@wcp/shared';
@@ -9,6 +10,34 @@ import { listNetworkAddresses } from './system/network.js';
 import { TlsService } from './tls/tls.service.js';
 
 const logger = new Logger('Démarrage');
+
+/**
+ * Paquet Windows : le serveur tourne sans fenêtre, sa sortie est copiée dans
+ * un fichier journal (WCP_LOG_FILE). L'ancien journal est gardé (.1) quand il
+ * dépasse 10 Mo.
+ */
+function redirectLogs(path: string | undefined): void {
+  if (!path) return;
+  mkdirSync(dirname(path), { recursive: true });
+  try {
+    if (statSync(path).size > 10 * 1024 * 1024) renameSync(path, `${path}.1`);
+  } catch {
+    // Pas encore de journal.
+  }
+  const stream = createWriteStream(path, { flags: 'a' });
+  for (const target of [process.stdout, process.stderr]) {
+    const original = target.write.bind(target);
+    target.write = ((chunk: string | Uint8Array, ...rest: unknown[]) => {
+      stream.write(chunk);
+      try {
+        return (original as (c: string | Uint8Array, ...r: unknown[]) => boolean)(chunk, ...rest);
+      } catch {
+        return true;
+      }
+    }) as typeof target.write;
+  }
+}
+redirectLogs(process.env.WCP_LOG_FILE);
 
 async function bootstrap(): Promise<void> {
   // « pnpm start » passe --production : pas besoin de définir NODE_ENV à la
