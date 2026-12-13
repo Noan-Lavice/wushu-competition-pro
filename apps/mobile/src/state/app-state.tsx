@@ -167,8 +167,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setOutbox(box);
         setConfig(storedConfig);
         setSession(storedConfig && storedSession && Date.parse(storedSession.expiresAt) > Date.now() ? storedSession : null);
+        // Repère lu par l'essai automatique sur émulateur et simulateur (journal du système).
+        console.info('[wcp] Démarrage terminé');
       } catch (error) {
-        if (!cancelled) setStartupError(error instanceof Error ? error.message : String(error));
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`[wcp] Démarrage impossible : ${message}`);
+        if (!cancelled) setStartupError(message);
       } finally {
         if (!cancelled) setReady(true);
       }
