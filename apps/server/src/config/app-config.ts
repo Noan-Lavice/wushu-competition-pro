@@ -35,6 +35,20 @@ const envSchema = z.object({
   DATA_DIR: z.string().default('./data'),
   WEB_DIST_DIR: z.string().optional(),
   DISPLAY_DIST_DIR: z.string().optional(),
+  /** Dossier des sauvegardes par défaut (modifiable ensuite depuis la page Sauvegardes). */
+  BACKUP_DIR: z.string().optional(),
+  /** Dossier des outils PostgreSQL (pg_dump, pg_restore). Vide : recherche dans le PATH. */
+  PG_BIN_DIR: z.string().optional(),
+  /** Sauvegardes automatiques : « false » pour couper le planificateur (désactivé en test). */
+  BACKUP_SCHEDULER: z.enum(['true', 'false', '1', '0', '']).optional(),
+  /** Applique les migrations manquantes au démarrage (paquet installé). */
+  MIGRATE_ON_START: booleanFromEnv,
+  /** HTTPS avec l'autorité de certification locale (en plus de HTTP). */
+  HTTPS_ENABLED: booleanFromEnv,
+  // 0 : port choisi par le système (tests).
+  HTTPS_PORT: z.coerce.number().int().min(0).max(65535).default(4443),
+  /** Dossier des certificats (autorité locale, certificat serveur). */
+  TLS_DIR: z.string().optional(),
   LOG_SQL: booleanFromEnv,
 });
 
@@ -60,6 +74,19 @@ export interface AppConfig {
   webDistDir: string;
   /** Dossier de l'application des écrans publics exportée (servie sous /ecran). */
   displayDistDir: string;
+  backups: {
+    /** Dossier par défaut, avant tout réglage depuis l'interface. */
+    defaultDirectory: string;
+    /** Dossier des outils PostgreSQL, ou null pour le PATH. */
+    pgBinDir: string | null;
+    schedulerEnabled: boolean;
+  };
+  migrateOnStart: boolean;
+  tls: {
+    enabled: boolean;
+    port: number;
+    directory: string;
+  };
   logSql: boolean;
 }
 
@@ -75,7 +102,9 @@ function resolveFromRoot(path: string): string {
  * les tests d'intégration.
  */
 export function loadAppConfig(overrides: Record<string, string | undefined> = {}): AppConfig {
-  const envFile = resolve(REPO_ROOT, '.env');
+  // Paquet installé : la configuration est dans le dossier des données
+  // (WCP_ENV_FILE), pas à côté du programme.
+  const envFile = process.env.WCP_ENV_FILE ? resolve(process.env.WCP_ENV_FILE) : resolve(REPO_ROOT, '.env');
   if (existsSync(envFile)) loadEnv({ path: envFile, quiet: true });
 
   const parsed = envSchema.safeParse({ ...process.env, ...overrides });
@@ -104,6 +133,22 @@ export function loadAppConfig(overrides: Record<string, string | undefined> = {}
     dataDir: resolveFromRoot(env.DATA_DIR),
     webDistDir: resolveFromRoot(env.WEB_DIST_DIR ?? 'apps/web/out'),
     displayDistDir: resolveFromRoot(env.DISPLAY_DIST_DIR ?? 'apps/public-display/out'),
+    backups: {
+      defaultDirectory: env.BACKUP_DIR
+        ? resolveFromRoot(env.BACKUP_DIR)
+        : resolve(resolveFromRoot(env.DATA_DIR), 'sauvegardes'),
+      pgBinDir: env.PG_BIN_DIR ? resolveFromRoot(env.PG_BIN_DIR) : null,
+      schedulerEnabled:
+        env.BACKUP_SCHEDULER === undefined || env.BACKUP_SCHEDULER === ''
+          ? env.NODE_ENV !== 'test'
+          : env.BACKUP_SCHEDULER === 'true' || env.BACKUP_SCHEDULER === '1',
+    },
+    migrateOnStart: env.MIGRATE_ON_START,
+    tls: {
+      enabled: env.HTTPS_ENABLED,
+      port: env.HTTPS_PORT,
+      directory: env.TLS_DIR ? resolveFromRoot(env.TLS_DIR) : resolve(resolveFromRoot(env.DATA_DIR), 'certificats'),
+    },
     logSql: env.LOG_SQL,
   };
 }

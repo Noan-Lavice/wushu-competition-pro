@@ -44,6 +44,7 @@ import { AuditService } from '../audit/audit.service.js';
 import type { AuthContext } from '../auth/auth.types.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { MaintenanceService } from '../maintenance/maintenance.service.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import {
   arenaOfficials,
@@ -117,7 +118,15 @@ export class MatchLiveService implements OnApplicationBootstrap, OnModuleDestroy
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly realtime: RealtimeService,
-  ) {}
+    maintenance: MaintenanceService,
+  ) {
+    // Après une restauration, les chronomètres repartent de l'état restauré.
+    maintenance.onRestored('chronomètres Sanda', async () => {
+      for (const timer of this.timers.values()) clearTimeout(timer);
+      this.timers.clear();
+      await this.recoverAll();
+    });
+  }
 
   async onApplicationBootstrap(): Promise<void> {
     await this.recoverAll();

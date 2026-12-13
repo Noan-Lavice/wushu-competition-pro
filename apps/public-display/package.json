@@ -1,6 +1,6 @@
 {
   "name": "@wcp/public-display",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Écrans publics (lecture seule) : combat Sanda, passage Taolu, écran général. Servis par le serveur local sous /ecran.",
   "type": "module",

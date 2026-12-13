@@ -25,3 +25,15 @@ export function createPrismaClient(options: CreatePrismaClientOptions): PrismaCl
     log: options.logQueries ? ['query', 'warn', 'error'] : ['warn', 'error'],
   });
 }
+export {
+  applyMigrations,
+  compareMigrations,
+  migrationChecksum,
+  migrationStatus,
+  MigrationError,
+  MIGRATIONS_DIR,
+  readMigrationFiles,
+  stripPrismaParams,
+  type ApplyMigrationsResult,
+  type MigrationStatus,
+} from './migrate.js';

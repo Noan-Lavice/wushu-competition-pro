@@ -58,7 +58,8 @@ Toute la compétition tourne sur le réseau local de la salle :
 | Composants d'interface | `packages/ui` | Radix UI, Tailwind (style shadcn) | En place |
 | Application mobile | `apps/mobile` | React Native / Expo, SQLite, SecureStore | Phase 5 |
 | Écrans publics | `apps/public-display` | Next.js (lecture seule, temps réel) | Phase 6 |
-| Installateur | `infrastructure/installer` | À définir (phase 7) | Phase 7 |
+| Installateur Windows | `infrastructure/windows` | Inno Setup 6, PowerShell 5.1, Node.js et PostgreSQL 16 embarqués | Phase 7 (essayé sur un runner Windows) |
+| Sauvegardes, HTTPS local | `apps/server/src/backups`, `apps/server/src/tls` | `pg_dump` / `pg_restore`, `@peculiar/x509` | Phase 7 |
 
 ### Pourquoi une interface « exportée » servie par le serveur
 
@@ -149,8 +150,11 @@ l'utilisateur ne peut pas faire.
 ### En-têtes HTTP
 
 Helmet avec une politique de contenu (CSP) stricte : aucun script ni style
-externe. Pas de HSTS ni de redirection HTTPS forcée tant que le serveur est en
-HTTP sur le réseau local (voir les risques, HTTPS local en phase 7).
+externe. Pas de HSTS ni de redirection forcée vers HTTPS : le serveur répond à
+la fois en HTTP (port 4000) et en HTTPS (port 4443, certificat signé par une
+autorité propre à l'installation), car les téléviseurs ne peuvent
+généralement pas faire confiance à une autorité locale. Le cookie de session
+reçoit `Secure` sur les requêtes HTTPS.
 
 ### Traçabilité
 
@@ -205,3 +209,22 @@ flottante) et validation de l'en-tête d'une version de règles.
 Versions installées et testées en phase 1 : Node 22.23, pnpm 10.28,
 TypeScript 6.0, NestJS 12.6, Prisma 7.10, PostgreSQL 16.15, Next.js 16.5,
 React 19.3, Tailwind 4.3, Zod 4.6, Socket.IO 4.8, Vitest 4.1, Playwright 1.66.
+
+## 8. Exploitation (phase 7)
+
+* **Installation** : installateur Windows sans service ; base PostgreSQL
+  privée (port 54329, `localhost`), serveur Node.js lancé par des raccourcis
+  PowerShell dans la session de l'utilisateur. Détails :
+  [infrastructure/windows/README.md](../../infrastructure/windows/README.md).
+* **Migrations** au démarrage, sans l'outil Prisma (`packages/database/src/migrate.ts`),
+  compatibles avec la table `_prisma_migrations`.
+* **Sauvegardes** `pg_dump` (format personnalisé) avec manifeste et SHA-256,
+  automatiques et manuelles, copie sur un second dossier, vérification par
+  restauration d'essai dans une base temporaire, restauration réelle avec
+  mode maintenance, sauvegarde de sécurité et retour arrière automatique en
+  cas d'échec. Voir [l'API de la phase 7](../api/api-phase-7.md).
+* **HTTPS local** : autorité de certification ECDSA créée par le serveur,
+  certificat serveur refait quand les adresses du PC changent, procédure de
+  confiance publique sur `/certificat/`.
+* **Journal du serveur** dans un fichier (`WCP_LOG_FILE`, rotation à 10 Mo).
+

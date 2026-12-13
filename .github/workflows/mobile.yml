@@ -1,0 +1,204 @@
+# Construction de l'application mobile des officiels :
+#  - APK Android (installable sans boutique), essayé sur un émulateur ;
+#  - iOS : application pour simulateur (essayée) et IPA non signée
+#    (à signer avec un compte Apple avant installation sur un iPhone).
+# Les fichiers sont publiés dans une « pré-version » GitHub (page Releases).
+name: Application mobile
+
+on:
+  push:
+    branches: [mobile-builds]
+    tags: ['mobile-v*']
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/sync/**'
+      - '.github/workflows/mobile.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
+  TURBO_TELEMETRY_DISABLED: '1'
+  NODE_OPTIONS: --max-old-space-size=6144
+
+jobs:
+  android:
+    name: APK Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Dépendances
+        run: |
+          pnpm install --frozen-lockfile --filter "@wcp/mobile..."
+          pnpm --filter "@wcp/mobile^..." run build
+      - name: Projet Android natif (expo prebuild)
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --clean --no-install
+      - name: Construction de l'APK
+        working-directory: apps/mobile/android
+        run: |
+          set -o pipefail
+          # Un téléchargement de Gradle (plugins, dépendances) peut échouer de façon passagère :
+          # un seul nouvel essai, 30 s plus tard.
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log" || {
+            echo "::warning::Construction Android échouée, nouvel essai dans 30 s"
+            sleep 30
+            ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+          }
+      - name: APK
+        run: |
+          mkdir -p out
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk out/wushu-competition-pro-android.apk
+          ls -la out
+      - name: Activer l'accélération de l'émulateur
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Essai sur émulateur Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash apps/mobile/scripts/ci-android-smoke.sh out/wushu-competition-pro-android.apk out
+      - name: Journal en cas d'échec
+        if: failure()
+        run: |
+          for f in "$RUNNER_TEMP/build.log" out/smoke-android.log; do
+            [ -f "$f" ] || continue
+            msg=$(grep -vE '^\s*$' "$f" | tail -n 70 | cut -c1-280 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+            echo "::error title=$(basename "$f")::$msg"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android
+          path: out/
+          if-no-files-found: ignore
+
+  ios:
+    name: Application iOS
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Dépendances
+        run: |
+          pnpm install --frozen-lockfile --filter "@wcp/mobile..."
+          pnpm --filter "@wcp/mobile^..." run build
+          xcodebuild -version
+      - name: Projet iOS natif (expo prebuild + CocoaPods)
+        working-directory: apps/mobile
+        run: |
+          set -o pipefail
+          npx expo prebuild --platform ios --clean --no-install
+          cd ios && pod install 2>&1 | tee "$RUNNER_TEMP/pods.log"
+      - name: Construction pour simulateur
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace WushuCompetitionPro.xcworkspace -scheme WushuCompetitionPro \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/sim" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= build 2>&1 | tee "$RUNNER_TEMP/build-sim.log" | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          test -d "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator/WushuCompetitionPro.app"
+      - name: Construction pour iPhone (non signée)
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace WushuCompetitionPro.xcworkspace -scheme WushuCompetitionPro \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$RUNNER_TEMP/build-device.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          test -d "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/WushuCompetitionPro.app"
+      - name: Paquets iOS
+        run: |
+          mkdir -p out payload/Payload
+          cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/WushuCompetitionPro.app" payload/Payload/
+          (cd payload && zip -qry ../out/wushu-competition-pro-ios-non-signee.ipa Payload)
+          (cd "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator" && zip -qry "$GITHUB_WORKSPACE/out/wushu-competition-pro-ios-simulateur.zip" WushuCompetitionPro.app)
+          ls -la out
+      - name: Essai sur simulateur iPhone
+        run: |
+          bash apps/mobile/scripts/ci-ios-smoke.sh "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator/WushuCompetitionPro.app" out
+      - name: Journal en cas d'échec
+        if: failure()
+        run: |
+          for f in "$RUNNER_TEMP/pods.log" "$RUNNER_TEMP/build-sim.log" "$RUNNER_TEMP/build-device.log" out/smoke-ios.log; do
+            [ -f "$f" ] || continue
+            msg=$( (grep -E "error:|Error|FAILED|❌" "$f" | head -n 30; echo '-----'; grep -vE '^\s*$' "$f" | tail -n 40) | cut -c1-280 | perl -pe 's/%/%25/g; s/\r//g; s/\n/%0A/g')
+            echo "::error title=$(basename "$f")::$msg"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios
+          path: out/
+          if-no-files-found: ignore
+
+  publication:
+    name: Publication des fichiers
+    needs: [android, ios]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: apps/mobile/app.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - name: Version
+        id: version
+        run: |
+          version=$(jq -r .expo.version apps/mobile/app.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=mobile-v$version-essai.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          ls -la out
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Application mobile ${{ steps.version.outputs.version }} — essai ${{ github.run_number }}
+          prerelease: true
+          body: |
+            Application mobile des officiels, version ${{ steps.version.outputs.version }} (construction ${{ github.run_number }}, commit ${{ github.sha }}).
+
+            **Pas encore essayée sur de vrais téléphones ou tablettes** : à réserver aux essais.
+
+            * `wushu-competition-pro-android.apk` : Android 7.0 ou plus récent. Signée avec la clé d'essai d'Expo (pas une clé de diffusion).
+            * `wushu-competition-pro-ios-non-signee.ipa` : iPhone / iPad (iOS 16.4 ou plus récent). **Non signée** : elle doit être signée avec un identifiant Apple avant installation (voir `apps/mobile/README.md`).
+            * `wushu-competition-pro-ios-simulateur.zip` : pour le simulateur iPhone de Xcode (Mac).
+            * `capture-android.png`, `capture-ios.png` : premier écran, sur l'émulateur Android et le simulateur iPhone de la construction.
+          files: |
+            out/wushu-competition-pro-android.apk
+            out/wushu-competition-pro-ios-non-signee.ipa
+            out/wushu-competition-pro-ios-simulateur.zip
+            out/capture-android.png
+            out/capture-ios.png

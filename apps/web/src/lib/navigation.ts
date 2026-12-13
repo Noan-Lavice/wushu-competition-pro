@@ -55,7 +55,7 @@ export const NAVIGATION: NavSection[] = [
       { href: '/journal', label: 'Journaux', icon: 'audit', permission: PERMISSIONS.AUDIT_READ },
       { href: '/appareils', label: 'Appareils', icon: 'devices', permission: PERMISSIONS.DEVICES_READ },
       { href: '/systeme', label: 'Serveur et réseau', icon: 'system', permission: PERMISSIONS.SYSTEM_SETTINGS },
-      { href: '/sauvegardes', label: 'Sauvegardes', icon: 'backups', permission: PERMISSIONS.BACKUPS_MANAGE, plannedPhase: 7 },
+      { href: '/sauvegardes', label: 'Sauvegardes', icon: 'backups', permission: PERMISSIONS.BACKUPS_MANAGE },
     ],
   },
 ];

@@ -3,7 +3,7 @@
     "name": "Wushu Competition Pro",
     "slug": "wushu-competition-pro",
     "scheme": "wushucp",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "platforms": ["android", "ios", "web"],

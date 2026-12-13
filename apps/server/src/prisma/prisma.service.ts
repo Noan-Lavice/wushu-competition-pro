@@ -8,10 +8,27 @@ import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PrismaService.name);
-  readonly db: PrismaClient;
+  private client: PrismaClient;
 
-  constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    this.db = createPrismaClient({ url: config.databaseUrl, logQueries: config.logSql });
+  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {
+    this.client = createPrismaClient({ url: config.databaseUrl, logQueries: config.logSql });
+  }
+
+  /** Client Prisma courant (remplacé après une restauration de la base). */
+  get db(): PrismaClient {
+    return this.client;
+  }
+
+  /**
+   * Ouvre de nouvelles connexions après une restauration : les anciennes
+   * peuvent garder en cache des plans préparés pour les tables remplacées.
+   */
+  async reconnect(): Promise<void> {
+    const previous = this.client;
+    this.client = createPrismaClient({ url: this.config.databaseUrl, logQueries: this.config.logSql });
+    await this.client.$connect();
+    await previous.$disconnect().catch(() => undefined);
+    this.logger.log('Connexions à PostgreSQL renouvelées');
   }
 
   async onModuleInit(): Promise<void> {

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { REALTIME_EVENTS } from '@wcp/shared';
 import type { Namespace } from 'socket.io';
 
 /** Écran public authentifié par son jeton : salons qu'il peut suivre. */
@@ -55,6 +56,23 @@ export class RealtimeService {
     if (!this.namespace) return;
     if (leave.length > 0) this.namespace.in(room).socketsLeave(leave);
     if (join.length > 0) this.namespace.in(room).socketsJoin(join);
+  }
+
+  /**
+   * Après une restauration : toutes les sessions ont été fermées (chacun se
+   * reconnecte) et les écrans publics relisent leur vue.
+   */
+  notifyRestored(): void {
+    if (!this.namespace) return;
+    for (const socket of this.namespace.sockets.values()) {
+      const data = socket.data as { displayId?: string; userId?: string };
+      if (data.displayId) {
+        socket.emit(REALTIME_EVENTS.DISPLAY_CHANGED, { reason: 'RESTORE' });
+      } else {
+        socket.emit(REALTIME_EVENTS.SESSION_REVOKED, { reason: 'RESTORE' });
+        socket.disconnect(true);
+      }
+    }
   }
 
   disconnectSession(sessionId: string): void {

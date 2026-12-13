@@ -79,7 +79,12 @@ sur de vrais téléviseurs et charge sur le Wi-Fi d'une salle restant à faire.
 
 ## Phase 7 — Mise en production
 
-* Installateur Windows (PostgreSQL, service, pare-feu, raccourcis).
-* HTTPS local.
-* Sauvegardes automatiques, vérification, restauration.
-* Exports (PDF, Excel) et guides utilisateurs complets.
+* Installateur Windows (Node.js et PostgreSQL embarqués, raccourcis
+  Démarrer / Arrêter / État, pare-feu), **sans service Windows**.
+* HTTPS local (autorité propre à l'installation, procédure pour les appareils).
+* Sauvegardes automatiques et manuelles, copie, vérification, restauration
+  réelle, export d'une compétition.
+* Diagnostic réseau (adresses, QR codes, pare-feu, catégorie des réseaux).
+* Guide d'utilisation complet en 18 sujets, installé en HTML.
+* Non fait : exports PDF et Excel des résultats (impression par le
+  navigateur depuis la phase 4).

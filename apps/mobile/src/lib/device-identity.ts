@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 export type DeviceKind = 'MOBILE' | 'TABLET';
 export type DevicePlatform = 'ANDROID' | 'IOS' | 'WEB' | 'OTHER';
 
-export const APP_VERSION: string = Constants.expoConfig?.version ?? '0.6.0';
+export const APP_VERSION: string = Constants.expoConfig?.version ?? '0.7.0';
 
 export function devicePlatform(): DevicePlatform {
   if (Platform.OS === 'android') return 'ANDROID';

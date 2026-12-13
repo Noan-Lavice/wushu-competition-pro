@@ -7,6 +7,8 @@ import { DISPLAY_APP_PATH } from '@wcp/shared';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
+import { maintenanceMiddleware } from './maintenance/maintenance.middleware.js';
+import { MaintenanceService } from './maintenance/maintenance.service.js';
 import type { AppConfig } from './config/app-config.js';
 import { ConfiguredIoAdapter } from './realtime/io-adapter.js';
 
@@ -24,6 +26,7 @@ export async function createApp(config: AppConfig, options: CreateAppOptions = {
 
   app.disable('x-powered-by');
   app.setGlobalPrefix('api');
+  app.use(maintenanceMiddleware(app.get(MaintenanceService)));
   app.use(cookieParser());
   app.use(
     helmet({

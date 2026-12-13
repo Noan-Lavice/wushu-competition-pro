@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 import { config as loadEnv } from 'dotenv';
@@ -7,7 +8,10 @@ const ROOT = resolve(import.meta.dirname, '../..');
 if (existsSync(resolve(ROOT, '.env'))) loadEnv({ path: resolve(ROOT, '.env'), quiet: true });
 
 const PORT = 4100;
+export const HTTPS_PORT = 4143;
 export const MOBILE_WEB_PORT = 4200;
+// Sauvegardes et certificats de la suite : dossier temporaire propre à chaque lancement.
+const E2E_DATA_DIR = resolve(tmpdir(), `wcp-e2e-${process.pid}`);
 const baseDb = new URL(
   process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? 'postgresql://localhost/wcp',
 );
@@ -51,6 +55,11 @@ export default defineConfig({
         // de connexions par minute (30 par défaut) est relevée pour la suite complète.
         // La limite elle-même est couverte par les tests d'intégration du serveur.
         LOGIN_RATE_LIMIT_PER_MINUTE: '300',
+        // Phase 7 : HTTPS local (autorité créée au premier démarrage) et sauvegardes.
+        HTTPS_ENABLED: 'true',
+        HTTPS_PORT: String(HTTPS_PORT),
+        DATA_DIR: E2E_DATA_DIR,
+        BACKUP_SCHEDULER: 'false',
       },
     },
     {

@@ -6,9 +6,11 @@ import { Alert, AlertDescription, AlertTitle } from '@wcp/ui/alert';
 import { Badge } from '@wcp/ui/badge';
 import { Button } from '@wcp/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@wcp/ui/card';
-import { Copy, Wifi } from 'lucide-react';
+import { Copy, ExternalLink, Flame, ShieldCheck, Wifi } from 'lucide-react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { ErrorAlert, LoadingBlock, PageHeader } from '@/components/common';
+import { QrCode } from '@/components/qr-code';
 import { api } from '@/lib/api';
 import { formatDateTime, formatDuration } from '@/lib/format';
 
@@ -24,10 +26,25 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 const CHECKS = [
   ['Réseau différent', "Les appareils doivent être sur le même Wi-Fi que l'ordinateur serveur (même nom de réseau)."],
   ['Isolation des clients Wi-Fi', "Désactivez l'option « isolation AP / client isolation / réseau invité » du routeur : elle empêche les appareils de se parler."],
-  ['Pare-feu', "Autorisez le port du serveur dans le pare-feu de l'ordinateur (Windows : réseau « Privé »)."],
-  ['Adresse IP qui change', "Réservez une adresse fixe pour l'ordinateur serveur dans le routeur (réservation DHCP)."],
-  ['Serveur arrêté', "Si la page /api/system/health ne répond pas depuis l'ordinateur lui-même, redémarrez le serveur."],
+  ['Pare-feu', "L'installateur ajoute la règle « Wushu Competition Pro » pour les réseaux Privé et Domaine : classez le Wi-Fi de la compétition en « Privé » (voir l'encadré Pare-feu)."],
+  ['Adresse IP qui change', "Réservez une adresse fixe pour l'ordinateur serveur dans le routeur (réservation DHCP). Le certificat HTTPS suit l'adresse en quelques minutes."],
+  ['Alerte « connexion non privée »', "En HTTPS, installez d'abord l'autorité du serveur sur l'appareil (page Certificat), ou utilisez l'adresse http://."],
+  ['Serveur arrêté', "Si http://localhost ne répond pas sur l'ordinateur serveur, utilisez le raccourci « Démarrer Wushu Competition Pro »."],
 ] as const;
+
+function copy(text: string) {
+  void navigator.clipboard?.writeText(text).then(
+    () => toast.success('Adresse copiée'),
+    () => toast.error('Copie impossible : sélectionnez l’adresse à la main.'),
+  );
+}
+
+const CATEGORY_LABELS: Record<string, string> = {
+  Private: 'Privé',
+  Public: 'Public',
+  DomainAuthenticated: 'Domaine',
+};
+const PROFILE_LABELS: Record<string, string> = { Domain: 'Domaine', Private: 'Privé', Public: 'Public' };
 
 export default function SystemPage() {
   const { data, error, isLoading } = useQuery({
@@ -63,27 +80,50 @@ export default function SystemPage() {
                   <AlertDescription>L&apos;ordinateur n&apos;est connecté à aucun réseau Wi-Fi ou Ethernet.</AlertDescription>
                 </Alert>
               ) : (
-                lan.map((address) => (
-                  <div key={address.url} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 p-4">
-                    <div>
-                      <div className="font-mono text-2xl font-bold tracking-tight" data-testid="lan-url">
-                        {address.url}
+                lan.map((address) => {
+                  const https = data.tls.enabled && data.tls.httpsPort ? `https://${address.address}:${data.tls.httpsPort}` : null;
+                  return (
+                    <div key={address.url} className="flex flex-wrap items-center gap-4 rounded-lg border bg-muted/40 p-4">
+                      <QrCode value={address.url} className="size-28 shrink-0" label={`QR code de l'adresse ${address.url}`} />
+                      <div className="flex min-w-0 flex-1 flex-col gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-2xl font-bold tracking-tight" data-testid="lan-url">
+                            {address.url}
+                          </span>
+                          <Button variant="ghost" size="sm" onClick={() => copy(address.url)} aria-label={`Copier ${address.url}`}>
+                            <Copy />
+                          </Button>
+                        </div>
+                        {https && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="success">HTTPS</Badge>
+                            <span className="font-mono text-sm" data-testid="lan-https-url">
+                              {https}
+                            </span>
+                            <Button variant="ghost" size="sm" onClick={() => copy(https)} aria-label={`Copier ${https}`}>
+                              <Copy />
+                            </Button>
+                          </div>
+                        )}
+                        <div className="text-xs text-muted-foreground">
+                          Interface {address.interfaceName}. Le QR code ouvre l&apos;adresse http:// dans le navigateur de la tablette.
+                        </div>
                       </div>
-                      <div className="text-xs text-muted-foreground">Interface {address.interfaceName}</div>
                     </div>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        void navigator.clipboard?.writeText(address.url).then(() => toast.success('Adresse copiée'));
-                      }}
-                    >
-                      <Copy /> Copier
-                    </Button>
-                  </div>
-                ))
+                  );
+                })
               )}
               <p className="text-xs text-muted-foreground">
-                Le QR code d&apos;appairage (adresse, port, identifiant du serveur et jeton temporaire) sera généré ici en phase 5.
+                Nom de l&apos;ordinateur : <span className="font-mono">{data.hostname}</span>. Application mobile des officiels :
+                l&apos;appairage se fait par QR code depuis la page{' '}
+                <Link href="/appareils/" className="underline">
+                  Appareils
+                </Link>
+                . Écrans publics : liens et QR codes sur la page{' '}
+                <Link href="/affichage/" className="underline">
+                  Affichage
+                </Link>
+                .
               </p>
             </CardContent>
           </Card>
@@ -129,6 +169,121 @@ export default function SystemPage() {
                   ))}
                 </span>
               </Row>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldCheck className="size-5 text-primary" /> HTTPS (certificat local)
+              </CardTitle>
+              <CardDescription>
+                Chiffre les échanges sur le Wi-Fi. Chaque appareil doit d&apos;abord faire confiance à l&apos;autorité de ce serveur.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Row label="État">
+                {data.tls.enabled && !data.tls.error ? (
+                  <Badge variant="success">Actif, port {data.tls.httpsPort}</Badge>
+                ) : data.tls.error ? (
+                  <Badge variant="destructive">Erreur</Badge>
+                ) : (
+                  <Badge variant="secondary">Désactivé</Badge>
+                )}
+              </Row>
+              {data.tls.error && (
+                <Alert variant="destructive" className="my-2">
+                  <AlertDescription>{data.tls.error}</AlertDescription>
+                </Alert>
+              )}
+              {data.tls.caFingerprint && (
+                <Row label="Empreinte de l'autorité (SHA-256)">
+                  <code className="block max-w-xs break-all text-xs" data-testid="system-ca-fingerprint">
+                    {data.tls.caFingerprint}
+                  </code>
+                </Row>
+              )}
+              {data.tls.serverNotAfter && <Row label="Certificat valable jusqu'au">{formatDateTime(data.tls.serverNotAfter)}</Row>}
+              {data.tls.hosts && (
+                <Row label="Noms et adresses couverts">
+                  <span className="flex flex-col items-end gap-0.5 font-mono text-xs">
+                    {[...data.tls.hosts.dns, ...data.tls.hosts.ips].map((h) => (
+                      <span key={h}>{h}</span>
+                    ))}
+                  </span>
+                </Row>
+              )}
+              {data.tls.enabled && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button asChild variant="outline" size="sm">
+                    <a href="/certificat/" target="_blank" rel="noreferrer">
+                      <ExternalLink /> Procédure pour les appareils
+                    </a>
+                  </Button>
+                  <Button asChild variant="ghost" size="sm">
+                    <a href="/api/system/certificat/wushu-competition-pro-ac.crt" download>
+                      Autorité (.crt)
+                    </a>
+                  </Button>
+                  <Button asChild variant="ghost" size="sm">
+                    <a href="/api/system/certificat/wushu-competition-pro-ac.cer" download>
+                      Autorité (.cer, Windows)
+                    </a>
+                  </Button>
+                </div>
+              )}
+              {lan[0] && data.tls.enabled && (
+                <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
+                  <QrCode value={`${lan[0].url}/certificat/`} className="size-24 shrink-0" label="QR code de la page Certificat" />
+                  <span>
+                    À scanner avec la tablette ou le téléphone pour ouvrir la procédure :{' '}
+                    <span className="font-mono">{lan[0].url}/certificat/</span>
+                  </span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Flame className="size-5 text-primary" /> Pare-feu Windows
+              </CardTitle>
+              <CardDescription>La règle de l&apos;installateur laisse entrer les tablettes, téléphones et écrans.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {!data.firewall.checked ? (
+                <p className="text-sm text-muted-foreground" data-testid="firewall-message">
+                  {data.firewall.message}
+                </p>
+              ) : (
+                <>
+                  <Row label="Règle « Wushu Competition Pro »">
+                    {data.firewall.ruleFound && data.firewall.ruleEnabled ? (
+                      <Badge variant="success">Active</Badge>
+                    ) : data.firewall.ruleFound ? (
+                      <Badge variant="warning">Désactivée</Badge>
+                    ) : (
+                      <Badge variant="destructive">Absente</Badge>
+                    )}
+                  </Row>
+                  {data.firewall.ruleProfiles.length > 0 && (
+                    <Row label="Réseaux autorisés">{data.firewall.ruleProfiles.map((p) => PROFILE_LABELS[p] ?? p).join(', ')}</Row>
+                  )}
+                  {data.firewall.networkProfiles.map((network) => (
+                    <Row key={network.name} label={`Réseau « ${network.name} »`}>
+                      <Badge variant={network.category === 'Public' ? 'warning' : 'secondary'}>
+                        {CATEGORY_LABELS[network.category] ?? network.category}
+                      </Badge>
+                    </Row>
+                  ))}
+                  {data.firewall.message && (
+                    <Alert variant="warning" className="mt-3">
+                      <AlertDescription data-testid="firewall-message">{data.firewall.message}</AlertDescription>
+                    </Alert>
+                  )}
+                </>
+              )}
             </CardContent>
           </Card>
 

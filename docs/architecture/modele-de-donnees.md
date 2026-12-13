@@ -170,7 +170,7 @@ règles du module Taolu (tests : `apps/server/test/taolu.e2e-spec.ts`) :
 
 Le serveur applique en plus des règles métier qui dépendent du règlement
 (âge, sexe, poids) : elles sont décrites dans le
-[guide de préparation d'une compétition](../user-guides/preparer-une-competition.md).
+[guide de préparation d'une compétition](../guide/08-creer-une-competition.md).
 
 ## Migrations
 

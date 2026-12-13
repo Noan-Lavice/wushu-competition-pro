@@ -2,3 +2,7 @@
 *.ps1 text eol=crlf
 *.cmd text eol=crlf
 *.bat text eol=crlf
+*.iss text eol=crlf
+
+# Migrations SQL : fins de ligne LF partout (empreinte SHA-256 identique sous Windows)
+*.sql text eol=lf

@@ -1,6 +1,6 @@
 {
   "name": "@wcp/mobile",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Application mobile (Android et iOS) des juges, arbitres et secrétaires de table : appairage, pupitres Sanda et Taolu, file d'attente hors connexion.",
   "main": "expo-router/entry",

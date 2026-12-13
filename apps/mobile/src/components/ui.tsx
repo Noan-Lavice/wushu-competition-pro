@@ -38,9 +38,13 @@ export const colors = {
   deduction: '#b45309',
 };
 
-export function Screen({ children, scroll = true, testID }: { children: ReactNode; scroll?: boolean; testID?: string }) {
+/**
+ * Écran de l'application. `noHeader` : écran sans barre de titre, qui doit
+ * lui-même éviter la barre d'état (heure, encoche, Dynamic Island).
+ */
+export function Screen({ children, scroll = true, testID, noHeader = false }: { children: ReactNode; scroll?: boolean; testID?: string; noHeader?: boolean }) {
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']} testID={testID}>
+    <SafeAreaView style={styles.safe} edges={noHeader ? ['top', 'bottom', 'left', 'right'] : ['bottom', 'left', 'right']} testID={testID}>
       {scroll ? (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {children}

@@ -5,7 +5,7 @@ table : appairage au serveur local par QR code, saisies Sanda et Taolu,
 chronomètre, validation, file d'attente hors connexion.
 
 Conception : [docs/architecture/module-mobile.md](../../docs/architecture/module-mobile.md).
-Guide d'utilisation : [docs/user-guides/utiliser-l-application-mobile.md](../../docs/user-guides/utiliser-l-application-mobile.md).
+Guide d'utilisation : [Android](../../docs/guide/06-android.md) et [iPhone / iPad](../../docs/guide/07-iphone-ipad.md).
 
 > **État** : le code est écrit et vérifié (types, tests, paquets Android et
 > iOS compilés par Metro / Hermes, projets natifs générés). **Aucun fichier
